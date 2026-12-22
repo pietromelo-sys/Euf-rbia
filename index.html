@@ -2373,6 +2373,7 @@ function MesaInfoJogador({ gid }) {
     const aba_ = (id, label, n) => h('button', { key: id, type: 'button', onClick: () => setAba(id), className: 'mi-tab' + (aba === id ? ' on' : '') }, label + (n ? ' ' + n : ''));
     let corpo;
     if (!gid) corpo = h('div', { className: 'mi-vazio' }, 'Entre na sua ficha para ver os recados, anotações, arquivos e notificações.');
+    else if (aba === 'avisos' && gid === 'mestre') corpo = h('div', { className: 'mi-vazio' }, 'As notificações de cada jogador ficam na aba Área do jogador.');
     else if (aba === 'avisos') corpo = h(AreaPortao, { gid, fechado: h('div', { className: 'mi-vazio' }, 'Nenhuma notificação ainda.') }, h(NotifTemas, { gid }));
     else if (aba === 'recados') corpo = recados.length ? recados.map(r => h('div', { key: r.id, className: 'mi-card' }, h('div', { className: 'mi-when' }, mesaQuando(r.ts)), h('div', { className: 'mi-txt' }, r.text))) : h('div', { className: 'mi-vazio' }, 'Nenhum recado do mestre por enquanto.');
     else if (aba === 'notas') corpo = notas.trim() ? h('div', { className: 'mi-card' }, d.notas.ts ? h('div', { className: 'mi-when' }, 'Atualizado em ' + mesaQuando(d.notas.ts)) : null, h('div', { className: 'mi-txt' }, notas)) : h('div', { className: 'mi-vazio' }, 'Nenhuma anotação do mestre por enquanto.');
@@ -2950,7 +2951,8 @@ function Constelacao() {
   return React.createElement('canvas', { ref, className: 'constelacao', 'aria-hidden': true });
 }
 // Minha área só existe para quem o mestre liberar
-function AreaPortao({ gid, children, fechado }) { const { d } = useEmb(); return d && d.dados && d.dados[gid] && d.dados[gid]._area ? children : fechado || null; }
+const souMestre = () => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } };
+function AreaPortao({ gid, children, fechado }) { const { d } = useEmb(); return souMestre() || (d && d.dados && d.dados[gid] && d.dados[gid]._area) ? children : fechado || null; }
 function AreaChip({ gid }) {
   const { d, grava } = useEmb(), on = !!(d && d.dados && d.dados[gid] && d.dados[gid]._area);
   return React.createElement('button', { type: 'button', 'aria-pressed': on, className: 'px-3 py-1 rounded-full text-xs font-bold border transition-colors ' + (on ? 'bg-zinc-900 border-zinc-700 text-zinc-400' : 'bg-red-900/60 border-red-500/60 text-red-200'), onClick: () => grava('/dados/' + gid + '/_area', on ? null : true).catch(() => alert('Não deu para salvar. Confira a conexão.')) }, on ? null : ico('cadeado', 12), ' Minha área');
@@ -3015,7 +3017,7 @@ function Portao({ chars, entrar, sha, mestre }) {
 }
 // tira quem não está logado na conta dona da ficha
 function GuardaConta({ gid, sair }) {
-  const { d } = useEmb(), c = d && d.contas && d.contas[contaAtual()], fora = !!d && !(c && c.g && c.g[gid]);
+  const { d } = useEmb(), c = d && d.contas && d.contas[contaAtual()], fora = !souMestre() && !!d && !(c && c.g && c.g[gid]);
   React.useEffect(() => { if (fora) sair(); }, [fora]);
   return null;
 }
@@ -4459,7 +4461,8 @@ function App() {
     const vaultOn = activeTab === 'notes' && unlocked;
     const bestOn = activeTab === 'bestiary' && unlocked;
     const rulesOn = activeTab === 'regras';
-    const areaOn = activeTab === 'player' && !unlocked && !!meuGrupo;
+    const areaGid = unlocked ? (activePlayer && !activePlayer.isNpc ? gidOf(activePlayer) : '') : meuGrupo;
+    const areaOn = activeTab === 'player' && !!areaGid;
     const tabBarEl = h('div', { className: 'flex items-end gap-1 border-b border-zinc-800' },
         h('div', { className: 'hidden sm:flex items-center gap-2 pr-3 pb-2 text-green-500 font-bold tracking-wider shrink-0' }, h('img', { src: CV_LOGO, alt: 'Convergências', className: 'cv-logo-sm', draggable: false })),
         unlocked && h('div', { onClick: () => { setActiveTab('master'); setTabMenuOpen(false); }, title: 'Área do Mestre', className: TAB_BASE + (masterOn ? 'bg-zinc-900 border-zinc-800 border-t-red-500 text-red-400' : TAB_OFF) }, h(Users, { size: 15 }), 'Mestre'),
@@ -4470,7 +4473,7 @@ function App() {
         unlocked && h('span', { title: dbh ? 'Compartilhamento em tempo real com os jogadores' : 'Sem sincronia: falta o endereço do Firebase no arquivo (FIREBASE_URL)', className: 'text-[10px] font-bold pb-2 shrink-0 ' + (!dbh ? 'text-amber-400' : syncSt === 'ao vivo' ? 'text-green-500' : syncSt === 'sem conexão' ? 'text-red-400' : 'text-zinc-500') }, !dbh ? '⚠ sem sincronia' : syncSt === 'ao vivo' ? '● ao vivo' : syncSt === 'sem conexão' ? '● sem conexão' : '● conectando'),
                 false && h('div', { onClick: () => { setActiveTab('plan'); setTabMenuOpen(false); }, title: 'Planejar sessões, cenas e arcos', className: TAB_BASE + (activeTab === 'plan' ? 'bg-zinc-900 border-zinc-800 border-t-purple-500 text-purple-300' : TAB_OFF) }, h(Book, { size: 15 }), 'Planejar'),
         h('div', { onClick: () => { setActiveTab('regras'); setTabMenuOpen(false); }, title: 'Regras do sistema', className: TAB_BASE + (rulesOn ? 'bg-zinc-900 border-zinc-800 border-t-green-500 text-green-500' : TAB_OFF) }, h(Book, { size: 15 }), 'Regras'),
-        !unlocked && meuGrupo && h(AreaPortao, { gid: meuGrupo }, h('div', { onClick: () => { setActiveTab('player'); setTabMenuOpen(false); }, title: 'Minha área', className: TAB_BASE + 'aba-area ' + (areaOn ? 'bg-zinc-900 border-zinc-800 border-t-green-500 text-green-500' : TAB_OFF) }, h(User, { size: 15 }), h('span', { className: 'hidden sm:inline' }, 'Minha área'), h(AreaBadge, { gid: meuGrupo }))),
+        !!areaGid && h(AreaPortao, { gid: areaGid }, h('div', { onClick: () => { setActiveTab('player'); setTabMenuOpen(false); }, title: unlocked ? 'Área do jogador' : 'Minha área', className: TAB_BASE + 'aba-area ' + (areaOn ? 'bg-zinc-900 border-zinc-800 border-t-green-500 text-green-500' : TAB_OFF) }, h(User, { size: 15 }), h('span', { className: 'hidden sm:inline' }, unlocked ? 'Área do jogador' : 'Minha área'), h(AreaBadge, { gid: areaGid }))),
         h('div', { className: 'w-px h-5 bg-zinc-800 mb-2.5 shrink-0' }),
         h('div', { className: 'flex items-end gap-1 flex-1 min-w-0 overflow-x-auto' }, tabPlayers.map(p => {
             const on = !masterOn && !vaultOn && !bestOn && !rulesOn && !areaOn && !activePlayer.isNpc && p.id === activePlayerId;
@@ -5118,7 +5121,7 @@ function App() {
             unlocked && notesSeen && h('iframe', { title: 'Notas', srcDoc: NOTES_SRC.split('__CV_LOGO__').join(CV_LOGO), style: { display: vaultOn ? 'block' : 'none', width: '100%', height: 'calc(100dvh - 110px)', minHeight: 520, border: '1px solid rgba(216,211,198,.14)', borderRadius: 20, background: 'transparent' } }),
             bestOn && bookEl,
             rulesOn && rulesTabEl,
-            areaOn && h(AreaPortao, { key: 'area' + meuGrupo, gid: meuGrupo, fechado: h('p', { className: 'text-zinc-400' }, 'Esta área está fechada. Volte para a sua ficha.') }, h(AreaJogador, { gid: meuGrupo, ficha: mySheet })),
+            areaOn && h(AreaPortao, { key: 'area' + areaGid, gid: areaGid, fechado: h('p', { className: 'text-zinc-400' }, 'Esta área está fechada. Volte para a sua ficha.') }, h(AreaJogador, { gid: areaGid, ficha: unlocked ? visOf(areaGid) : mySheet })),
             !unlocked && meuGrupo && h(AreaPortao, { key: 'tema' + meuGrupo, gid: meuGrupo }, h(TemaAtivo, { gid: meuGrupo })),
             passOpen && passEl, pickG && pickEl, idEl, guardaEl, (FIREBASE_URL && (unlocked || meuGrupo) && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(Extras, { ficha: mySheet, key: unlocked ? 'mestre' : meuGrupo, eu: unlocked ? 'mestre' : meuGrupo, chars: Object.keys(groupsList()).map(g => ({ gid: g, nome: (visOf(g) || {}).name || 'Sem nome', foto: (visOf(g) || {}).avatar })) }) : null, (!unlocked && meuGrupo && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(VideoJogadorRede, { gid: meuGrupo }) : null, (!unlocked && meuGrupo && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(SomJogadorRede, { gid: meuGrupo }) : null, h(MesaInfoJogador, { key: 'mesa-i', gid: unlocked ? 'mestre' : (meuGrupo && mySheet ? meuGrupo : '') }), ritWinEl, npcAccWinEl, (!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })()) && h('button', { type: 'button', className: 'volta-gm', onClick: () => { setUnlocked(true); setActiveTab('master'); } }, '♛ Voltar ao mestre'), activeTab === 'master' && unlocked && h('div', { className: 'como' }, h('b', null, 'Entrar como jogador'), Object.keys(groupsList()).map(g => h('button', { key: g, type: 'button', onClick: () => { setUnlocked(false); chooseGrupo(g); setActiveTab('stats'); window.scrollTo(0, 0); } }, (visOf(g) || {}).name || 'Sem nome'))), activeTab === 'master' && unlocked && (masterWrap(
                 React.createElement("div", { className: "flex justify-between items-center bg-red-950/20 border border-red-500/20 p-4 rounded-xl" },
