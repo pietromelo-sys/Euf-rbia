@@ -2353,7 +2353,7 @@ function useMesa(intervalo) {
     }, []);
     return [d, () => load.current && load.current()];
 }
-function MesaInfoJogador() {
+function MesaInfoJogador({ gid }) {
     const h = React.createElement;
     const [d] = useMesa(5000);
     const [aberto, setAberto] = useState(false);
@@ -2362,7 +2362,7 @@ function MesaInfoJogador() {
     const [prog, setProg] = useState({});
     const [erro, setErro] = useState('');
     const ult = mesaUltimo(d);
-    useEffect(() => { if (aberto && ult > visto) { try { localStorage.setItem('eu_mesa_visto', String(ult)); } catch (e) { } setVisto(ult); } }, [aberto, ult]);
+    useEffect(() => { if (gid && aberto && ult > visto) { try { localStorage.setItem('eu_mesa_visto', String(ult)); } catch (e) { } setVisto(ult); } }, [aberto, ult, gid]);
     const recados = mesaLista(d && d.recados), arquivos = mesaLista(d && d.arquivos), notas = (d && d.notas && d.notas.text) || '';
     const baixar = async (a) => {
         setErro(''); setProg(p => ({ ...p, [a.id]: 0.01 }));
@@ -2372,16 +2372,17 @@ function MesaInfoJogador() {
     };
     const aba_ = (id, label, n) => h('button', { key: id, type: 'button', onClick: () => setAba(id), className: 'mi-tab' + (aba === id ? ' on' : '') }, label + (n ? ' ' + n : ''));
     let corpo;
-    if (aba === 'avisos' && window.euGid) corpo = h(AreaPortao, { gid: window.euGid, fechado: h('div', { className: 'mi-vazio' }, 'Nenhuma notificação ainda.') }, h(NotifTemas, { gid: window.euGid }));
+    if (!gid) corpo = h('div', { className: 'mi-vazio' }, 'Entre na sua ficha para ver os recados, anotações, arquivos e notificações.');
+    else if (aba === 'avisos') corpo = h(AreaPortao, { gid, fechado: h('div', { className: 'mi-vazio' }, 'Nenhuma notificação ainda.') }, h(NotifTemas, { gid }));
     else if (aba === 'recados') corpo = recados.length ? recados.map(r => h('div', { key: r.id, className: 'mi-card' }, h('div', { className: 'mi-when' }, mesaQuando(r.ts)), h('div', { className: 'mi-txt' }, r.text))) : h('div', { className: 'mi-vazio' }, 'Nenhum recado do mestre por enquanto.');
     else if (aba === 'notas') corpo = notas.trim() ? h('div', { className: 'mi-card' }, d.notas.ts ? h('div', { className: 'mi-when' }, 'Atualizado em ' + mesaQuando(d.notas.ts)) : null, h('div', { className: 'mi-txt' }, notas)) : h('div', { className: 'mi-vazio' }, 'Nenhuma anotação do mestre por enquanto.');
     else corpo = [erro ? h('div', { key: 'e', className: 'mi-vazio', style: { color: '#fca5a5' } }, erro) : null].concat(arquivos.length ? arquivos.map(a => h('div', { key: a.id, className: 'mi-card mi-row' }, h('div', null, h('div', { className: 'mi-fn' }, a.nome || 'arquivo'), h('div', { className: 'mi-when', style: { margin: 0 } }, mesaTam((a.fb && a.fb.size) || a.size || 0) + ' · ' + mesaQuando(a.ts))), h('button', { type: 'button', disabled: prog[a.id] !== undefined, onClick: () => baixar(a), className: 'mi-b' }, prog[a.id] !== undefined ? Math.round(prog[a.id] * 100) + '%' : 'Baixar'))) : [h('div', { key: 'v', className: 'mi-vazio' }, 'Nenhum arquivo do mestre por enquanto.')]);
     return h(React.Fragment, null,
-        h('button', { type: 'button', className: 'mi-btn', onClick: () => setAberto(v => !v), title: 'Recados, anotações e livro de regras', 'aria-label': 'Informações da mesa' }, 'i', (ult > visto && !aberto) ? h('span', { className: 'mi-dot' }) : null, window.euGid ? h(AreaPortao, { gid: window.euGid }, h(AreaBadge, { gid: window.euGid })) : null),
+        h('button', { type: 'button', className: 'mi-btn', onClick: () => setAberto(v => !v), title: 'Recados, anotações e livro de regras', 'aria-label': 'Informações da mesa' }, 'i', (gid && ult > visto && !aberto) ? h('span', { className: 'mi-dot' }) : null, gid ? h(AreaPortao, { gid }, h(AreaBadge, { gid })) : null),
         aberto && h('div', { className: 'mi-bd', onClick: () => setAberto(false) }),
         aberto && h('div', { className: 'mi-pan', role: 'dialog', 'aria-label': 'Informações da mesa' },
             h('div', { className: 'mi-hd' }, h('span', { className: 'mi-ti' }, 'Mesa'), h('button', { type: 'button', className: 'mi-x', onClick: () => setAberto(false), 'aria-label': 'Fechar' }, '✕')),
-            h('div', { className: 'mi-tabs' }, aba_('recados', 'Recados', recados.length || ''), aba_('notas', 'Anotações', ''), aba_('arquivos', 'Arquivos', arquivos.length || ''), aba_('avisos', 'Notificações', '')),
+            h('div', { className: 'mi-tabs' }, aba_('recados', 'Recados', (gid && recados.length) || ''), aba_('notas', 'Anotações', ''), aba_('arquivos', 'Arquivos', (gid && arquivos.length) || ''), aba_('avisos', 'Notificações', '')),
             h('div', { className: 'mi-bd2' }, corpo),
             h('div', { className: 'mi-ft' }, h('button', { type: 'button', className: 'mi-b', onClick: regrasBaixar }, '⬇ Baixar livro de regras (PDF)'), document.documentElement.classList.contains('natal') && h('button', { type: 'button', className: 'mi-b', onClick: e => { const o = document.documentElement.classList.toggle('sem-neve'); e.currentTarget.textContent = o ? '❄\uFE0E Ligar a neve' : '❄\uFE0E Desligar a neve'; try { localStorage.setItem('eu_neve', o ? 'off' : 'on'); } catch (x) { } } }, document.documentElement.classList.contains('sem-neve') ? '❄\uFE0E Ligar a neve' : '❄\uFE0E Desligar a neve'))));
 }
@@ -5119,7 +5120,7 @@ function App() {
             rulesOn && rulesTabEl,
             areaOn && h(AreaPortao, { key: 'area' + meuGrupo, gid: meuGrupo, fechado: h('p', { className: 'text-zinc-400' }, 'Esta área está fechada. Volte para a sua ficha.') }, h(AreaJogador, { gid: meuGrupo, ficha: mySheet })),
             !unlocked && meuGrupo && h(AreaPortao, { key: 'tema' + meuGrupo, gid: meuGrupo }, h(TemaAtivo, { gid: meuGrupo })),
-            passOpen && passEl, pickG && pickEl, idEl, guardaEl, (FIREBASE_URL && (unlocked || meuGrupo) && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(Extras, { ficha: mySheet, key: unlocked ? 'mestre' : meuGrupo, eu: unlocked ? 'mestre' : meuGrupo, chars: Object.keys(groupsList()).map(g => ({ gid: g, nome: (visOf(g) || {}).name || 'Sem nome', foto: (visOf(g) || {}).avatar })) }) : null, (!unlocked && meuGrupo && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(VideoJogadorRede, { gid: meuGrupo }) : null, (!unlocked && meuGrupo && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(SomJogadorRede, { gid: meuGrupo }) : null, (!unlocked && meuGrupo) ? h(MesaInfoJogador) : null, ritWinEl, npcAccWinEl, (!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })()) && h('button', { type: 'button', className: 'volta-gm', onClick: () => { setUnlocked(true); setActiveTab('master'); } }, '♛ Voltar ao mestre'), activeTab === 'master' && unlocked && h('div', { className: 'como' }, h('b', null, 'Entrar como jogador'), Object.keys(groupsList()).map(g => h('button', { key: g, type: 'button', onClick: () => { setUnlocked(false); chooseGrupo(g); setActiveTab('stats'); window.scrollTo(0, 0); } }, (visOf(g) || {}).name || 'Sem nome'))), activeTab === 'master' && unlocked && (masterWrap(
+            passOpen && passEl, pickG && pickEl, idEl, guardaEl, (FIREBASE_URL && (unlocked || meuGrupo) && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(Extras, { ficha: mySheet, key: unlocked ? 'mestre' : meuGrupo, eu: unlocked ? 'mestre' : meuGrupo, chars: Object.keys(groupsList()).map(g => ({ gid: g, nome: (visOf(g) || {}).name || 'Sem nome', foto: (visOf(g) || {}).avatar })) }) : null, (!unlocked && meuGrupo && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(VideoJogadorRede, { gid: meuGrupo }) : null, (!unlocked && meuGrupo && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(SomJogadorRede, { gid: meuGrupo }) : null, h(MesaInfoJogador, { key: 'mesa-i', gid: unlocked ? 'mestre' : (meuGrupo && mySheet ? meuGrupo : '') }), ritWinEl, npcAccWinEl, (!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })()) && h('button', { type: 'button', className: 'volta-gm', onClick: () => { setUnlocked(true); setActiveTab('master'); } }, '♛ Voltar ao mestre'), activeTab === 'master' && unlocked && h('div', { className: 'como' }, h('b', null, 'Entrar como jogador'), Object.keys(groupsList()).map(g => h('button', { key: g, type: 'button', onClick: () => { setUnlocked(false); chooseGrupo(g); setActiveTab('stats'); window.scrollTo(0, 0); } }, (visOf(g) || {}).name || 'Sem nome'))), activeTab === 'master' && unlocked && (masterWrap(
                 React.createElement("div", { className: "flex justify-between items-center bg-red-950/20 border border-red-500/20 p-4 rounded-xl" },
                     React.createElement("div", { className: "flex items-center gap-3" },
                         React.createElement(Users, { className: "text-red-500", size: 24 }),
