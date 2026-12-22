@@ -2353,7 +2353,7 @@ function useMesa(intervalo) {
     }, []);
     return [d, () => load.current && load.current()];
 }
-function MesaInfoJogador({ gid }) {
+function MesaInfoJogador({ gid, temaGid }) {
     const h = React.createElement;
     const [d] = useMesa(5000);
     const [aberto, setAberto] = useState(false);
@@ -2372,7 +2372,8 @@ function MesaInfoJogador({ gid }) {
     };
     const aba_ = (id, label, n) => h('button', { key: id, type: 'button', onClick: () => setAba(id), className: 'mi-tab' + (aba === id ? ' on' : '') }, label + (n ? ' ' + n : ''));
     let corpo;
-    if (!gid) corpo = h('div', { className: 'mi-vazio' }, 'Entre na sua ficha para ver os recados, anotações, arquivos e notificações.');
+    if (aba === 'temas' && temaGid) corpo = h(TemasMestre, { gid: temaGid });
+    else if (!gid) corpo = h('div', { className: 'mi-vazio' }, 'Entre na sua ficha para ver os recados, anotações, arquivos e notificações.');
     else if (aba === 'avisos' && gid === 'mestre') corpo = h('div', { className: 'mi-vazio' }, 'As notificações de cada jogador ficam na aba Área do jogador.');
     else if (aba === 'avisos') corpo = h(AreaPortao, { gid, fechado: h('div', { className: 'mi-vazio' }, 'Nenhuma notificação ainda.') }, h(NotifTemas, { gid }));
     else if (aba === 'recados') corpo = recados.length ? recados.map(r => h('div', { key: r.id, className: 'mi-card' }, h('div', { className: 'mi-when' }, mesaQuando(r.ts)), h('div', { className: 'mi-txt' }, r.text))) : h('div', { className: 'mi-vazio' }, 'Nenhum recado do mestre por enquanto.');
@@ -2383,7 +2384,7 @@ function MesaInfoJogador({ gid }) {
         aberto && h('div', { className: 'mi-bd', onClick: () => setAberto(false) }),
         aberto && h('div', { className: 'mi-pan', role: 'dialog', 'aria-label': 'Informações da mesa' },
             h('div', { className: 'mi-hd' }, h('span', { className: 'mi-ti' }, 'Mesa'), h('button', { type: 'button', className: 'mi-x', onClick: () => setAberto(false), 'aria-label': 'Fechar' }, '✕')),
-            h('div', { className: 'mi-tabs' }, aba_('recados', 'Recados', (gid && recados.length) || ''), aba_('notas', 'Anotações', ''), aba_('arquivos', 'Arquivos', (gid && arquivos.length) || ''), aba_('avisos', 'Notificações', '')),
+            h('div', { className: 'mi-tabs' }, aba_('recados', 'Recados', (gid && recados.length) || ''), aba_('notas', 'Anotações', ''), aba_('arquivos', 'Arquivos', (gid && arquivos.length) || ''), aba_('avisos', 'Notificações', ''), temaGid ? aba_('temas', 'Temas', '') : null),
             h('div', { className: 'mi-bd2' }, corpo),
             h('div', { className: 'mi-ft' }, h('button', { type: 'button', className: 'mi-b', onClick: regrasBaixar }, '⬇ Baixar livro de regras (PDF)'), document.documentElement.classList.contains('natal') && h('button', { type: 'button', className: 'mi-b', onClick: e => { const o = document.documentElement.classList.toggle('sem-neve'); e.currentTarget.textContent = o ? '❄\uFE0E Ligar a neve' : '❄\uFE0E Desligar a neve'; try { localStorage.setItem('eu_neve', o ? 'off' : 'on'); } catch (x) { } } }, document.documentElement.classList.contains('sem-neve') ? '❄\uFE0E Ligar a neve' : '❄\uFE0E Desligar a neve'))));
 }
@@ -2903,6 +2904,26 @@ function TemaAtivo({ gid }) {
   React.useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 7000); return () => clearTimeout(t); }, [aviso]);
   return aviso ? h('div', { className: 'tema-aviso', role: 'status', onClick: () => setAviso(null) }, ico('sino', 14), ' Você recebeu o tema “' + aviso.nome + '”. Veja no botão i.') : null;
 }
+// Temas do mestre: fora de ficha tem todos; na ficha de um jogador, só os dele
+const temasVisiveis = (d, gid) => gid === 'mestre' ? TEMAS : temasDe(meusDe(d, gid));
+function MestreTema({ gid }) {
+  const { d } = useEmb(); useTick('eu-area');
+  const esc = temaEscolhido(d, gid), ativo = temasVisiveis(d, gid).some(t => t.id === esc) ? esc : '';
+  const fundo = (TEMAS.find(t => t.id === ativo) || {}).bg;
+  React.useEffect(() => { temaAplicar(ativo); }, [ativo, fundo]);
+  React.useEffect(() => () => temaAplicar(''), []);
+  return null;
+}
+function TemasMestre({ gid }) {
+  const h = React.createElement, { d, grava } = useEmb(); useTick('eu-area');
+  const lista = temasVisiveis(d, gid), esc = temaEscolhido(d, gid), ativo = lista.some(t => t.id === esc) ? esc : '';
+  const usar = id => { try { localStorage.setItem('eu_tema_' + gid, id); } catch (e) { } dispatchEvent(new Event('eu-area')); if (gid !== 'mestre') grava('/dados/' + gid + '/_tema', id || null).catch(() => { }); };
+  return h('div', { className: 'temas' },
+    h('small', null, gid === 'mestre' ? 'Você é o mestre: todos os temas estão livres.' : 'Temas que o jogador desta ficha já tem.'),
+    [{ id: '', nome: 'Padrão', bg: '#0c0c0b' }, ...lista].map(t => h('div', { key: t.id || 'padrao', className: 'tema' + (ativo === t.id ? ' on' : '') },
+      h('i', { style: { background: t.bg, backgroundSize: t.size } }),
+      h('div', null, h('b', null, t.nome), h('button', { type: 'button', disabled: ativo === t.id, onClick: () => usar(t.id) }, ativo === t.id ? 'Em uso' : 'Ativar')))));
+}
 function AreaBadge({ gid }) {
   const { d } = useEmb(); useTick('eu-area');
   const meus = meusDe(d, gid), visto = lerNum('eu_notif_' + gid), n = temasDe(meus).filter(t => temaTs(t, meus) > visto).length;
@@ -3216,11 +3237,16 @@ function ChatMesa({ eu, chars }) {
   const gm = eu === 'mestre';
   const [open, setOpen] = useState(false), [msgs, setMsgs] = useState([]), [sel, setSel] = useState(''), [txt, setTxt] = useState(''), [erro, setErro] = useState('');
   const [lido, setLido] = useState(() => { try { return JSON.parse(localStorage.getItem('eu_chat_' + eu)) || {}; } catch (e) { return {}; } });
+  const [unica, setUnica] = useState(false), [vendo, setVendo] = useState(null);
+  const abrirUnica = async m => { try { const u = fbBase() + '/chat/' + m.id + '.json', a = await (await fetch(u, { cache: 'no-store' })).json(); if (!a || a.vista) return load();
+      const foto = a.img ? await (await fetch(urlImg(a.img))).json() : '';
+      const r = await fetch(u, { method: 'PATCH', body: JSON.stringify({ vista: true, txt: '', img: null }) }); if (!r.ok) throw 0;
+      if (a.img) fetch(urlImg(a.img), { method: 'DELETE' }).catch(() => { }); setVendo({ txt: a.txt, foto }); load(); } catch (e) { setErro('Não foi possível abrir a mensagem.'); } };
   const [img, setImg] = useState(''), [fotos, setFotos] = useState({});
   const fim = useRef(null), url = fbBase() + '/chat.json';
   const ler = file => { if (!file || !file.type.startsWith('image/')) return; const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, 800 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); setImg(c.toDataURL('image/jpeg', 0.75)); URL.revokeObjectURL(u); }; im.src = u; };
   const urlImg = id => fbBase() + '/chatimg/' + id + '.json';
-  useEffect(() => { msgs.filter(m => m.k === sel && m.img && !fotos[m.img]).forEach(m => fetch(urlImg(m.img)).then(r => r.json()).then(d => d && setFotos(o => ({ ...o, [m.img]: d }))).catch(() => { })); }, [sel, msgs]);
+  useEffect(() => { msgs.filter(m => m.k === sel && m.img && !m.once && !fotos[m.img]).forEach(m => fetch(urlImg(m.img)).then(r => r.json()).then(d => d && setFotos(o => ({ ...o, [m.img]: d }))).catch(() => { })); }, [sel, msgs]);
   const av = id => id === 'mestre' ? h('i', { className: 'chat-av coroa' }, '♛') : (c => c && c.foto ? h('img', { className: 'chat-av', src: c.foto, alt: '' }) : h('i', { className: 'chat-av' }, nome(id)[0]))(chars.find(c => c.gid === id));
   const key = (a, b) => [a, b].sort().join('__');
   const nome = id => id === 'mestre' ? 'Mestre' : ((chars.find(c => c.gid === id) || {}).nome || 'Jogador');
@@ -3244,7 +3270,7 @@ function ChatMesa({ eu, chars }) {
   const enviar = () => {
     const t = txt.trim(), foto = img; if ((!t && !foto) || !cur || cur.ver) return; setTxt(''); setImg('');
     fila.current = fila.current.then(async () => { try { let id = null; if (foto) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); const a = await fetch(urlImg(id), { method: 'PUT', body: JSON.stringify(foto) }); if (!a.ok) throw 0; }
-      const r = await fetch(url, { method: 'POST', body: JSON.stringify({ k: sel, from: eu, txt: t, img: id, ts: AGORA }) }); if (!r.ok) throw 0; await load(); }
+      const r = await fetch(url, { method: 'POST', body: JSON.stringify({ k: sel, from: eu, txt: t, img: id, once: gm && unica ? true : null, ts: AGORA }) }); if (!r.ok) throw 0; await load(); }
     catch (e) { setTxt(t); setImg(foto); setErro('A mensagem não foi enviada.'); } });
   };
   const item = x => h('button', { key: x.k, className: 'chat-item', onClick: () => setSel(x.k) }, x.k.split('__').filter(p => x.ver || p !== eu).map((p, i) => h(React.Fragment, { key: i }, av(p))), h('span', null, x.t, h('small', null, x.ver ? 'Conversa entre jogadores' : x.k.split('__').includes('mestre') && !gm ? 'Narrador da mesa' : 'Jogador')), novas(x.k) ? h('b', null, novas(x.k)) : null);
@@ -3254,9 +3280,11 @@ function ChatMesa({ eu, chars }) {
       erro && h('small', { className: 'chat-erro' }, erro),
       !cur ? h('div', { className: 'chat-body' }, gm ? null : h('em', null, '♛ Mestre'), diretas.filter(x => !gm && x.k.split('__').includes('mestre')).map(item), h('em', null, 'Jogadores'), diretas.filter(x => gm || !x.k.split('__').includes('mestre')).map(item), entre.length ? h('em', null, 'Entre jogadores') : null, entre.map(item))
         : h(React.Fragment, null,
-          h('div', { className: 'chat-body' }, lista.map((m, i) => h('div', { key: m.id, className: 'chat-lin' + (m.from === eu ? ' meu' : '') + (m.from === 'mestre' ? ' gm' : '') }, av(m.from), h('div', { className: 'chat-msg' }, h('small', null, (m.from === 'mestre' ? '♛ ' : '') + (m.from === eu ? 'Você' : nome(m.from)) + ' · ' + new Date(m.ts).toLocaleString('pt-BR', new Date(m.ts).toDateString() === new Date().toDateString() ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })), m.img && fotos[m.img] ? h('img', { src: fotos[m.img], alt: 'Foto' }) : null, m.txt))), h('div', { ref: fim })),
+          h('div', { className: 'chat-body' }, lista.map((m, i) => h('div', { key: m.id, className: 'chat-lin' + (m.from === eu ? ' meu' : '') + (m.from === 'mestre' ? ' gm' : '') }, av(m.from), h('div', { className: 'chat-msg' }, h('small', null, (m.from === 'mestre' ? '♛ ' : '') + (m.from === eu ? 'Você' : nome(m.from)) + ' · ' + new Date(m.ts).toLocaleString('pt-BR', new Date(m.ts).toDateString() === new Date().toDateString() ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })), m.once ? h('button', { type: 'button', className: 'chat-once', disabled: !!m.vista || m.from === eu || !!(cur && cur.ver), onClick: () => abrirUnica(m) }, '① ' + (m.vista ? 'Visualização única · aberta' : m.from === eu ? 'Visualização única · enviada' : 'Toque para ver uma vez')) : [m.img && fotos[m.img] ? h('img', { key: 'f', src: fotos[m.img], alt: 'Foto' }) : null, m.txt]))), h('div', { ref: fim })),
           !cur.ver && img && h('div', { className: 'chat-prev' }, h('img', { src: img, alt: '' }), h('button', { onClick: () => setImg('') }, '✕')),
-          !cur.ver && h('div', { className: 'chat-send', onDragOver: e => e.preventDefault(), onDrop: e => { e.preventDefault(); ler(e.dataTransfer.files[0]); }, onPaste: e => ler(e.clipboardData.files[0]) }, h('label', { className: 'chat-clip', title: 'Enviar foto' }, '▣', h('input', { type: 'file', accept: 'image/*', hidden: true, onChange: e => { ler(e.target.files[0]); e.target.value = ''; } })), h('input', { value: txt, maxLength: 1000, placeholder: 'Mensagem…', onChange: e => setTxt(e.target.value), onKeyDown: e => { if (e.key === 'Enter') enviar(); } }), h('button', { onClick: enviar }, '➤')))),
+          !cur.ver && h('div', { className: 'chat-send', onDragOver: e => e.preventDefault(), onDrop: e => { e.preventDefault(); ler(e.dataTransfer.files[0]); }, onPaste: e => ler(e.clipboardData.files[0]) }, h('label', { className: 'chat-clip', title: 'Enviar foto' }, '▣', h('input', { type: 'file', accept: 'image/*', hidden: true, onChange: e => { ler(e.target.files[0]); e.target.value = ''; } })), h('input', { value: txt, maxLength: 1000, placeholder: 'Mensagem…', onChange: e => setTxt(e.target.value), onKeyDown: e => { if (e.key === 'Enter') enviar(); } }), gm && h('button', { type: 'button', className: 'chat-un' + (unica ? ' on' : ''), 'aria-pressed': unica, title: 'Visualização única', onClick: () => setUnica(v => !v) }, '①'),
+      vendo && h('div', { className: 'once-ver', onClick: () => setVendo(null) }, vendo.foto ? h('img', { src: vendo.foto, alt: 'Foto' }) : null, vendo.txt ? h('p', null, vendo.txt) : null, h('small', null, 'Toque para fechar. Não dá para abrir de novo.')),
+      h('button', { onClick: enviar }, '➤')))),
     h('button', { className: 'chat-fab', title: 'Mensagens', onClick: () => setOpen(o => !o) }, '✉', total ? h('b', null, total) : null));
 }
 function NpcWizard({ rules, onManual, onCreate }) {
@@ -4463,12 +4491,13 @@ function App() {
     const rulesOn = activeTab === 'regras';
     const areaGid = unlocked ? (activePlayer && !activePlayer.isNpc ? gidOf(activePlayer) : '') : meuGrupo;
     const areaOn = activeTab === 'player' && !!areaGid;
+    const temaGid = !unlocked ? '' : (['master', 'plan', 'camp', 'notes', 'bestiary', 'regras'].includes(activeTab) || !areaGid) ? 'mestre' : areaGid;
     const tabBarEl = h('div', { className: 'flex items-end gap-1 border-b border-zinc-800' },
         h('div', { className: 'hidden sm:flex items-center gap-2 pr-3 pb-2 text-green-500 font-bold tracking-wider shrink-0' }, h('img', { src: CV_LOGO, alt: 'Convergências', className: 'cv-logo-sm', draggable: false })),
         unlocked && h('div', { onClick: () => { setActiveTab('master'); setTabMenuOpen(false); }, title: 'Área do Mestre', className: TAB_BASE + (masterOn ? 'bg-zinc-900 border-zinc-800 border-t-red-500 text-red-400' : TAB_OFF) }, h(Users, { size: 15 }), 'Mestre'),
         unlocked && h('div', { onClick: () => { setNotesSeen(true); setActiveTab('notes'); setTabMenuOpen(false); }, title: 'Notas da campanha', className: TAB_BASE + (vaultOn ? 'bg-zinc-900 border-zinc-800 border-t-green-500 text-green-500' : TAB_OFF) }, h(Book, { size: 15 }), 'Notas'),
         unlocked && h('div', { onClick: () => { setActiveTab('bestiary'); setTabMenuOpen(false); }, title: 'Bestiário', className: TAB_BASE + (bestOn ? 'bg-zinc-900 border-zinc-800 border-t-red-500 text-red-400' : TAB_OFF) }, h(Skull, { size: 15 }), 'Bestiário'),
-        unlocked && document.documentElement.classList.contains('natal') && h('button', { type: 'button', onClick: () => setNeveGm(v => !v), className: 'neve-gm text-[11px] text-zinc-400 hover:text-white pb-2 shrink-0', 'aria-pressed': !neveGm }, neveGm ? '❄\uFE0E Desligar neve' : '❄\uFE0E Ligar neve'),
+        
         unlocked && h('button', { onClick: lockMaster, title: 'Sair do modo mestre', className: 'text-[11px] text-zinc-500 hover:text-zinc-200 pb-2 shrink-0' }, '🔒 Sair'),
         unlocked && h('span', { title: dbh ? 'Compartilhamento em tempo real com os jogadores' : 'Sem sincronia: falta o endereço do Firebase no arquivo (FIREBASE_URL)', className: 'text-[10px] font-bold pb-2 shrink-0 ' + (!dbh ? 'text-amber-400' : syncSt === 'ao vivo' ? 'text-green-500' : syncSt === 'sem conexão' ? 'text-red-400' : 'text-zinc-500') }, !dbh ? '⚠ sem sincronia' : syncSt === 'ao vivo' ? '● ao vivo' : syncSt === 'sem conexão' ? '● sem conexão' : '● conectando'),
                 false && h('div', { onClick: () => { setActiveTab('plan'); setTabMenuOpen(false); }, title: 'Planejar sessões, cenas e arcos', className: TAB_BASE + (activeTab === 'plan' ? 'bg-zinc-900 border-zinc-800 border-t-purple-500 text-purple-300' : TAB_OFF) }, h(Book, { size: 15 }), 'Planejar'),
@@ -5123,7 +5152,7 @@ function App() {
             rulesOn && rulesTabEl,
             areaOn && h(AreaPortao, { key: 'area' + areaGid, gid: areaGid, fechado: h('p', { className: 'text-zinc-400' }, 'Esta área está fechada. Volte para a sua ficha.') }, h(AreaJogador, { gid: areaGid, ficha: unlocked ? visOf(areaGid) : mySheet })),
             !unlocked && meuGrupo && h(AreaPortao, { key: 'tema' + meuGrupo, gid: meuGrupo }, h(TemaAtivo, { gid: meuGrupo })),
-            passOpen && passEl, pickG && pickEl, idEl, guardaEl, (FIREBASE_URL && (unlocked || meuGrupo) && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(Extras, { ficha: mySheet, key: unlocked ? 'mestre' : meuGrupo, eu: unlocked ? 'mestre' : meuGrupo, chars: Object.keys(groupsList()).map(g => ({ gid: g, nome: (visOf(g) || {}).name || 'Sem nome', foto: (visOf(g) || {}).avatar })) }) : null, (!unlocked && meuGrupo && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(VideoJogadorRede, { gid: meuGrupo }) : null, (!unlocked && meuGrupo && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(SomJogadorRede, { gid: meuGrupo }) : null, h(MesaInfoJogador, { key: 'mesa-i', gid: unlocked ? 'mestre' : (meuGrupo && mySheet ? meuGrupo : '') }), ritWinEl, npcAccWinEl, (!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })()) && h('button', { type: 'button', className: 'volta-gm', onClick: () => { setUnlocked(true); setActiveTab('master'); } }, '♛ Voltar ao mestre'), activeTab === 'master' && unlocked && h('div', { className: 'como' }, h('b', null, 'Entrar como jogador'), Object.keys(groupsList()).map(g => h('button', { key: g, type: 'button', onClick: () => { setUnlocked(false); chooseGrupo(g); setActiveTab('stats'); window.scrollTo(0, 0); } }, (visOf(g) || {}).name || 'Sem nome'))), activeTab === 'master' && unlocked && (masterWrap(
+            passOpen && passEl, pickG && pickEl, idEl, guardaEl, (FIREBASE_URL && (unlocked || meuGrupo) && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(Extras, { ficha: mySheet, key: unlocked ? 'mestre' : meuGrupo, eu: unlocked ? 'mestre' : meuGrupo, chars: Object.keys(groupsList()).map(g => ({ gid: g, nome: (visOf(g) || {}).name || 'Sem nome', foto: (visOf(g) || {}).avatar })) }) : null, (!unlocked && meuGrupo && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(VideoJogadorRede, { gid: meuGrupo }) : null, (!unlocked && meuGrupo && !(!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })())) ? h(SomJogadorRede, { gid: meuGrupo }) : null, unlocked ? h(MestreTema, { key: 'mt' + temaGid, gid: temaGid }) : null, h(MesaInfoJogador, { key: 'mesa-i', temaGid, gid: unlocked ? 'mestre' : (meuGrupo && mySheet ? meuGrupo : '') }), ritWinEl, npcAccWinEl, (!unlocked && (() => { try { return sessionStorage.getItem('eu_mestre') === '1'; } catch (e) { return false; } })()) && h('button', { type: 'button', className: 'volta-gm', onClick: () => { setUnlocked(true); setActiveTab('master'); } }, '♛ Voltar ao mestre'), activeTab === 'master' && unlocked && h('div', { className: 'como' }, h('b', null, 'Entrar como jogador'), Object.keys(groupsList()).map(g => h('button', { key: g, type: 'button', onClick: () => { setUnlocked(false); chooseGrupo(g); setActiveTab('stats'); window.scrollTo(0, 0); } }, (visOf(g) || {}).name || 'Sem nome'))), activeTab === 'master' && unlocked && (masterWrap(
                 React.createElement("div", { className: "flex justify-between items-center bg-red-950/20 border border-red-500/20 p-4 rounded-xl" },
                     React.createElement("div", { className: "flex items-center gap-3" },
                         React.createElement(Users, { className: "text-red-500", size: 24 }),
@@ -5572,5 +5601,22 @@ html.natal #root::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='h
   }, 1000);
 })();
 </script>
+<style>
+.cv-res{height:44px;border-radius:10px;overflow:hidden;border:1px solid rgba(233,229,218,.14)}
+.cv-res .cv-res-tag{clip-path:none;width:50px}
+.cv-res .cv-res-body{clip-path:none;margin-left:0}
+.temas{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.temas>small{grid-column:1/-1;color:#a19d92}
+.temas .tema{border-radius:14px;border-color:rgba(233,229,218,.12);background:#121211}
+.temas .tema.on{border-color:#e9e5da;box-shadow:0 0 0 1px #e9e5da}
+.temas .tema i{height:auto;aspect-ratio:16/10}
+.temas .tema div{padding:10px 12px 12px;gap:6px}
+.temas .tema b{font-size:13px;letter-spacing:.02em}
+.temas .tema button{background:transparent;border:1px solid rgba(233,229,218,.3);color:#e9e5da;font-size:12px}
+.temas .tema button:disabled{background:#e9e5da;border-color:#e9e5da;color:#141413}
+.chat-un{width:32px;height:32px;flex:none;border-radius:50%;border:1px solid #e9e5da55;color:#cfcac0}.chat-un.on{background:#e0b44c;color:#141413}
+.chat-once{font-size:12px;padding:6px 10px;border:1px dashed #e0b44c88;border-radius:8px}.chat-once:disabled{opacity:.55}
+.once-ver{position:fixed;inset:0;z-index:300;background:#000f;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;user-select:none}.once-ver img{max-width:100%;max-height:75vh}.once-ver small{color:#a19d92}
+</style>
 </body>
 </html>
