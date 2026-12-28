@@ -126,7 +126,7 @@ tailwind.config = { theme: { extend: { colors: {
   .cv-tip-d { font-size: 12px; line-height: 1.35; color: #d6d1c6; margin-top: 2px; }
   .cv-tip-l { font-size: 10px; color: #9a968c; margin-top: 5px; letter-spacing: .04em; }
   .cv-f input:focus { border-bottom-color: rgb(var(--a500)); }
-  .cv-attrs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 760px; margin: 0 auto; }
+  .cv-attrs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; width: 100%; }
   .cv-attr { background: color-mix(in srgb, var(--sc) 16%, #000); border: 1px solid rgb(var(--a500) / .65); border-radius: 18px; padding: 10px 6px 12px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .cv-attr-n { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: .28em; text-transform: uppercase; color: #fff; text-shadow: 0 0 14px var(--sc); }
   .cv-die { position: relative; color: var(--sc); display: grid; place-items: center; }
@@ -278,7 +278,7 @@ tailwind.config = { theme: { extend: { colors: {
 
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-  .cv-ptab { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 12px; animation: cv-fade .4s ease-out both; } .cv-ptab .cv-tab { margin: 0; } .cv-ptab-s { font-family: 'Oswald', sans-serif; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #8a867c; }
+  .cv-ptab { display: flex; align-items: center; gap: 12px; animation: cv-fade .4s ease-out both; } .cv-ptab .cv-tab { margin: 0; } .cv-ptab-s { font-family: 'Oswald', sans-serif; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #8a867c; }
   /* nível das perícias: cor muda a cada nível */
   .cv-sk.lv1 { background: linear-gradient(90deg, color-mix(in srgb, var(--sc) 34%, #000), color-mix(in srgb, var(--sc) 10%, #000)); box-shadow: inset 3px 0 0 var(--sc); }
   .cv-sk.lv1 .cv-sk-n { color: #fff; } .cv-sk.lv1 .cv-lv { color: #fff; }
@@ -5920,7 +5920,7 @@ addEventListener('mousedown',abre,true);addEventListener('keydown',abre,true);ad
 .cvo-slot img{width:100%;height:100%;object-fit:cover;object-position:top}
 .cvo-b{font:400 19px/1 'Pirata One',serif;letter-spacing:.04em;color:#e9e5da;background:#1c1c1a;border:1px solid rgba(233,229,218,.3);padding:8px 20px;cursor:pointer;min-height:36px;margin:0 6px}
 .cvo-b:hover,.cvo-b.forte{background:#e9e5da;color:#050505}.cvo-b.forte:hover{background:#fff}
-.cvo-ficha .cvo-b{padding:6px 0;margin:0 10px;font-size:17px}
+.cvo-ficha .cvo-b{padding:6px 0;margin:0;font-size:17px}
 .cvo-b:focus-visible,.cvo-m input:focus-visible+span{outline:2px solid #e9e5da;outline-offset:-6px}
 .cvo{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.92);display:flex;padding:14px;color:#e9e5da;font-family:Barlow,sans-serif}
 .cvo-cx{display:flex;gap:14px;width:100%;min-height:0}.cvo-lado{width:290px;flex-shrink:0;overflow:auto;background:#0d0d0e;border:1px solid rgba(233,229,218,.16);padding:14px}
@@ -5931,10 +5931,6 @@ addEventListener('mousedown',abre,true);addEventListener('keydown',abre,true);ad
 .cvo-palco canvas{max-width:100%;max-height:calc(100% - 90px);min-height:0;border:1px solid rgba(233,229,218,.16);background:repeating-conic-gradient(#222 0 25%,#171717 0 50%) 0/24px 24px}
 .cvo-pe{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.cvo-av{width:100%;text-align:center;margin:0;font-size:14px;color:#a8a49a;min-height:20px}
 @media(max-width:800px){.cvo{overflow:auto;display:block}.cvo-cx{flex-direction:column-reverse}.cvo-lado{width:auto;overflow:visible}.cvo-palco canvas{max-height:none;width:100%}}
-:where(.cvo-b,.cv-use,.cv-mnav){position:relative}
-:is(.cvo-b,.cv-use,.cv-mnav)::after{content:"";position:absolute;inset:-4px -11px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2040%22%3E%3Cg%20fill%3D%22%23e9e5da%22%3E%3Cpath%20d%3D%22M13%200C6%208%206%2015%208%2020C6%2025%206%2032%2013%2040C11%2031%2011%2026%2014%2020C11%2014%2011%209%2013%200Z%22/%3E%3Cpath%20d%3D%22M9%2013C6%2011%203%208%200%202C1%2011%204%2015%209%2017Z%22/%3E%3Cpath%20d%3D%22M9%2025C6%2027%204%2030%202%2036C3%2029%205%2025%209%2023Z%22/%3E%3Cpath%20d%3D%22M11%209C14%208%2017%206%2020%201C16%203%2013%204%2011%206Z%22/%3E%3C/g%3E%3C/svg%3E") left center/auto 100% no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2040%22%3E%3Cg%20fill%3D%22%23e9e5da%22%20transform%3D%22matrix%28-1%200%200%201%2024%200%29%22%3E%3Cpath%20d%3D%22M13%200C6%208%206%2015%208%2020C6%2025%206%2032%2013%2040C11%2031%2011%2026%2014%2020C11%2014%2011%209%2013%200Z%22/%3E%3Cpath%20d%3D%22M9%2013C6%2011%203%208%200%202C1%2011%204%2015%209%2017Z%22/%3E%3Cpath%20d%3D%22M9%2025C6%2027%204%2030%202%2036C3%2029%205%2025%209%2023Z%22/%3E%3Cpath%20d%3D%22M11%209C14%208%2017%206%2020%201C16%203%2013%204%2011%206Z%22/%3E%3C/g%3E%3C/svg%3E") right center/auto 100% no-repeat;opacity:.75;transition:inset .18s,opacity .18s}
-:is(.cvo-b,.cv-use,.cv-mnav):hover::after,:is(.cvo-b,.cv-use,.cv-mnav):focus-visible::after{inset:-5px -14px;opacity:1}
-:is(.cvo-b,.cv-use,.cv-mnav):disabled::after{opacity:.25}
 </style>
 <script>
 (()=>{
@@ -6119,4 +6115,16 @@ window.cvOverlayDraw=desenhar;
 .cv-attr,.cv-sk{transition:border-color .15s,background-color .15s}.cv-sk:hover{background:rgba(233,229,218,.07)}
 @keyframes v8{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.fm-res,.mu-corpo,.cb-item[open]>p,.cv-mbody>*,.cv-sheet>*{animation:none!important}}
+</style>
+
+<style id="attr-cheio">
+@media(min-width:900px){
+.cv-sheet:not(.bk-sheet) .cv-attrs .cv-attr{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;justify-items:center;align-items:center;column-gap:36px;row-gap:5px;padding:12px 16px}
+.cv-sheet:not(.bk-sheet) .cv-attrs .cv-attr>*{grid-column:2}
+.cv-sheet:not(.bk-sheet) .cv-attrs .cv-attr>.cv-die{grid-column:1;grid-row:1/span 5}
+.cv-sheet:not(.bk-sheet) .cv-attrs .cv-attr-n{font-size:24px}
+.cv-sheet:not(.bk-sheet) .cv-attrs .cv-die svg{width:104px;height:104px}
+.cv-sheet:not(.bk-sheet) .cv-attrs .cv-die b{font-size:44px;text-shadow:0 0 6px #000,0 0 12px #000}
+.cv-sheet:not(.bk-sheet) .cv-attrs .cv-step button{width:46px;height:28px}
+}
 </style>
