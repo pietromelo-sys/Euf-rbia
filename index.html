@@ -6187,3 +6187,42 @@ window.cvOverlayDraw=desenhar;
 .cv-sheet:not(.bk-sheet) .cv-attrs .cv-step button{width:46px;height:28px}
 }
 </style>
+<style id="celular">
+@media(max-width:700px){
+  html,body{overflow-x:hidden;-webkit-text-size-adjust:100%}
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{font-size:16px!important}
+  html body :is(.cv-sheet,.cv-card,.cv-col,.cv-grid,.cv-mlay,.cv-mpanel,.cv-mbody,.fm,.fm-bloco,.hub,.hub-g,.cb-grade)>*{min-width:0}
+  html body .cv-card{padding:10px!important}
+  /* ficha */
+  html body .cv-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px}
+  html body .cv-info{flex-wrap:wrap!important;justify-content:center}
+  html body .cv-info .cv-fields{flex:1 1 100%!important;min-width:0!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html body .cv-attrs{gap:6px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  html body .cv-attr{min-width:0;padding-left:4px!important;padding-right:4px!important}
+  html body :is(.cv-skcols,.cv-extra,.cv-pts){grid-template-columns:minmax(0,1fr)!important}
+  html body .cv-sk{min-height:40px}
+  html body .cv-sk-n{white-space:normal;line-height:1.2}
+  html body .cv-res-body{padding:0 10px!important}
+  /* escolha de personagem */
+  html body .cv-char{width:calc(50% - 8px)!important;min-width:140px;padding:14px 8px 12px}
+  html body .cv-char-ph{width:92px;height:92px}
+  /* área do mestre */
+  html body .cv-mnavw{display:flex!important;flex-direction:column!important;gap:16px!important}
+  html body .cv-mgrp,html body .hub-g .cv-mgrp{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  html body .cv-area{flex-direction:column;align-items:flex-start!important;gap:6px;padding:10px!important;min-width:0}
+  html body .cv-area .cv-tx em{display:none}
+  html body .cv-area .cv-ic{width:34px;height:34px}
+  html body .cv-mhead{flex-wrap:wrap;padding:12px!important;gap:10px}
+  html body .cv-mbody{padding:10px!important}
+  html body .cv-mbody .fm{grid-template-columns:minmax(0,1fr)!important}
+  html body .cv-mbody :is(.grid-cols-2,.grid-cols-3){grid-template-columns:minmax(0,1fr)!important}
+  html body .cv-mbody :is(.grid-cols-4,.grid-cols-5,.grid-cols-6){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html body :is(.cv-mbody,.fm-bloco) .flex:not(.flex-col):not(.overflow-x-auto){flex-wrap:wrap}
+  html body .fm-bloco{padding:10px;overflow-x:auto}
+  html body .cv-mbody :is(.p-5,.p-6,.p-8){padding:12px!important}
+  /* janelas */
+  html body :is(.ps-ov,.jn-ov){padding:8px!important}
+  html body .cb-tela{padding-left:10px;padding-right:10px}
+  html body :is(.cv-mbody,.cv-sheet,.cv-card) button{min-height:36px}
+}
+</style>
