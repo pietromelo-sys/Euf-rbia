@@ -6228,7 +6228,24 @@ window.avisaMensagem=()=>{const txt='Você recebeu uma mensagem nova.';
 #manut img{width:min(420px,92%)}#manut b{font:400 96px/1 'Pirata One',Georgia,serif}#manut h1{font:400 30px/1.15 'Pirata One',Georgia,serif}
 #manut button,#manut-btn{min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#e9e5da;color:#111;font-weight:700}
 #manut-btn{display:block;width:100%;max-width:820px;margin:0 auto 12px}#manut-btn[aria-pressed=true]{background:#8f332c;color:#fff}
-body:has(#manut) #pt{z-index:501}
+#pt{display:none}#pt2{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#pt2 i{position:absolute;width:3px;height:3px;border-radius:50%;background:#e9e5da;box-shadow:0 0 7px 2px rgba(233,229,218,.35);opacity:0;animation:sobe linear infinite}
+#manut .sair{padding:12px 24px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+/* entrada mais escura */
+html body .cv-gate,html:has(.cv-gate),html:has(.cv-gate) body{background:#070707!important}
+html body .cv-gate{box-shadow:0 0 0 100vmax #070707}
+/* 404 discreto, no fim da área do mestre */
+html body #manut-btn{width:auto;min-height:36px;margin:24px auto 0;padding:0 14px;font-size:12px;font-weight:600;background:none;border:1px solid #3a3832;color:#a8a49a}
+html body #manut-btn[aria-pressed=true]{background:#8f332c;color:#fff}
+.orig-novo{display:none!important}
+html body .cv-mnavw :is(#mf,#em-nav){grid-column:1/-1!important;grid-row:auto!important;width:100%!important;box-sizing:border-box}
+.novo-fichas{width:calc(100% - 24px);min-height:48px;margin:12px 12px 0;border-radius:12px;border:1px solid #4a483f;background:#e9e5da;color:#111;font-weight:700}
+/* carta ao lado do i, e X no canto */
+@media (max-width:950px){html body .chat-fab{position:fixed!important;right:60px!important;left:auto!important}
+ html body .chat-top{display:flex;align-items:center;gap:10px;padding-right:12px!important}
+ html body .chat-top button:last-child{margin-left:auto!important;position:static!important;min-width:44px;min-height:44px}}
+@media (max-width:950px){html body #root .chat-top,html body .chat-root .chat-box .chat-top{padding-right:8px!important}
+ body:has(.chat-box) .chat-fab{display:none!important}}
 </style>
 <script id="manut-js">
 (()=>{
@@ -6239,15 +6256,21 @@ function pinta(){
  let t=document.getElementById('manut');
  if(ligado&&!mestre()&&!passou){if(!t){t=document.createElement('div');t.id='manut';t.setAttribute('role','alert');
    const src=(document.querySelector('.cv-gate-logo')||{}).src||(typeof CV_LOGO!=='undefined'?CV_LOGO:'');
-   t.innerHTML='<img alt="Convergências"><b>404</b><h1>Esta página não existe</h1><p>Volte mais tarde.</p>';const im=t.querySelector('img');if(src)im.src=src;else im.remove();
-   let n=0;(t.querySelector('img')||t.querySelector('b')).onclick=()=>{if(++n>=5){passou=true;pinta()}};document.body.append(t)}}
+   t.innerHTML='<img alt="Convergências"><b>404</b><h1>Esta página não existe</h1><p class="sair">Volte mais tarde.</p>';const pt=document.getElementById('pt');if(pt){const c=pt.cloneNode(true);c.id='pt2';t.append(c)}const im=t.querySelector('img');if(src)im.src=src;else im.remove();
+   let n=0;t.querySelector('.sair').onclick=()=>{if(++n>=10){passou=true;pinta()}};document.body.append(t)}}
  else if(t)t.remove();
  const nav=document.querySelector('.cv-mnavw'),alvo=nav&&nav.closest('.cv-mlay');let b=document.getElementById('manut-btn');
- if(mestre()&&alvo){if(!b){b=document.createElement('button');b.type='button';b.id='manut-btn';b.onclick=async()=>{const novo=!ligado;b.disabled=true;try{const r=await fetch(U,{method:'PUT',body:JSON.stringify(novo)});if(!r.ok)throw 0;ligado=novo}catch(e){b.textContent='Não consegui salvar. Toque para tentar de novo.';b.disabled=false;return}b.disabled=false;b.dataset.e='';pinta()};alvo.before(b)}
+ if(mestre()&&alvo){if(!b){b=document.createElement('button');b.type='button';b.id='manut-btn';b.onclick=async()=>{const novo=!ligado;b.disabled=true;try{const r=await fetch(U,{method:'PUT',body:JSON.stringify(novo)});if(!r.ok)throw 0;ligado=novo}catch(e){b.textContent='Não consegui salvar. Toque para tentar de novo.';b.disabled=false;return}b.disabled=false;b.dataset.e='';pinta()};alvo.after(b)}
    if(b.dataset.e!==String(ligado)){b.dataset.e=ligado;b.setAttribute('aria-pressed',ligado);b.textContent=ligado?'Tela 404 LIGADA. Toque para desligar':'Ligar tela 404 para os jogadores'}}
 }
 async function busca(){try{const r=await fetch(U,{cache:'no-store'});if(r.ok){ligado=(await r.json())===true;try{localStorage.setItem('eu_404',ligado?'1':'0')}catch(e){}}}catch(e){}pinta()}
-pinta();busca();setInterval(busca,5000);setInterval(pinta,700);
+const ficha=()=>{const orig=[...document.querySelectorAll('#root button')].find(x=>x.textContent.trim()==='Novo Jogador');if(!orig)return;orig.parentElement.classList.add('orig-novo');
+ const pn=document.querySelector('.cv-mpanel');if(!pn||pn.querySelector('.novo-fichas')||pn.querySelector('.cv-mhead h2')?.textContent.trim()!=='Jogadores')return;
+ const n=document.createElement('button');n.type='button';n.className='novo-fichas';n.textContent='Criar novo personagem';n.onclick=()=>orig.click();pn.querySelector('.cv-mhead').after(n)};
+setInterval(ficha,400);
+/* a carta acompanha o botão i */
+setInterval(()=>{const f=document.querySelector('.chat-fab'),m=document.querySelector('.mi-btn');if(!f||!m||innerWidth>950)return;const r=m.getBoundingClientRect();if(!r.width)return;
+ const v={position:'fixed',top:r.top+'px',bottom:'auto',left:(r.left-r.width-8)+'px',right:'auto',width:r.width+'px',height:r.height+'px'};for(const k in v)f.style.setProperty(k,v[k],'important')},300);pinta();busca();setInterval(busca,5000);setInterval(pinta,700);
 })();
 </script>
 </body>
