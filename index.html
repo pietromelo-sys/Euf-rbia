@@ -4937,7 +4937,7 @@ function App() {
     const updBeast = (id, u) => setBestiary(prev => prev.map(b => b.id === id ? { ...b, ...u } : b));
     const addBeast = () => {
         const id = generateId();
-        setBestiary(prev => [{ id, name: '', origem: 'Mundano', classe: '', possessao: '', aparencia: '', manifesta: '', habilidades: '', avatar: '', attributes: { ...NPC_ATTRS }, skills: {}, pv: 10, san: 10, det: 0, notes: '' }, ...prev]);
+        setBestiary(prev => [{ id, name: '', origem: 'Mundano', classe: '', possessao: '', aparencia: '', manifesta: '', habilidades: '', fraquezas: '', notaMestre: '', avatar: '', attributes: { ...NPC_ATTRS }, skills: {}, pv: 10, san: 10, det: 0, notes: '' }, ...prev]);
         setBsQ(''); setBkSel(id); setBkDir(1);
     };
     const dupBeast = (b) => {
@@ -4947,14 +4947,15 @@ function App() {
     };
     const delBeast = (id) => { setBestiary(prev => prev.filter(b => b.id !== id)); setBsDel(null); setBkSel(null); setBkDir(-1); };
     const beastToNpc = (b) => {
-        setNpcs(prev => [...prev, { id: generateId(), pasta: '', name: b.name || 'Criatura', tipo: 'Inimigo', origem: b.origem || 'Mundano', afinidade: '', pv: Number(b.pv) || 0, san: Number(b.san) || 0, det: Number(b.det) || 0, skills: { ...(b.skills || {}) }, relations: [], notes: [b.aparencia && 'APARÊNCIA\n' + b.aparencia, b.manifesta && 'COMO SE MANIFESTA\n' + b.manifesta, b.habilidades && 'HABILIDADES\n' + b.habilidades, b.notes].filter(Boolean).join('\n\n'), attributes: { ...NPC_ATTRS, ...(b.attributes || {}) }, resumo: b.classe ? 'Classe: ' + b.classe : '', possessao: (bkPoss(b) || 0) + '%', especifica: false, defesa: '', deslocamento: '', sentidos: '', resistencias: '', avatar: b.avatar || '' }]);
+        const f = bkSplit(b);
+        setNpcs(prev => [...prev, { id: generateId(), pasta: '', name: b.name || 'Criatura', tipo: 'Inimigo', origem: b.origem || 'Mundano', afinidade: '', pv: Number(b.pv) || 0, san: Number(b.san) || 0, det: Number(b.det) || 0, skills: { ...(b.skills || {}) }, relations: [], notes: [f.aparencia && 'APARÊNCIA\n' + f.aparencia, f.manifesta && 'COMO SE MANIFESTA\n' + f.manifesta, f.habilidades && 'HABILIDADES\n' + f.habilidades, f.fraquezas && 'FRAQUEZAS\n' + f.fraquezas, f.notaMestre && 'NOTA DO MESTRE\n' + f.notaMestre, f.notes].filter(Boolean).join('\n\n'), attributes: { ...NPC_ATTRS, ...(b.attributes || {}) }, resumo: b.classe ? 'Classe: ' + b.classe : '', possessao: (bkPoss(b) || 0) + '%', especifica: false, defesa: '', deslocamento: '', sentidos: '', resistencias: '', avatar: b.avatar || '' }]);
         flash('NPC criado a partir de ' + (b.name || 'criatura') + '. Ele está em NPCs & Inimigos.');
     };
     // ---- Bestiário em formato de livro (aba própria; só o mestre vê) ----
     const ogOf = (b) => b.origem || 'Mundano';
     const bkQn = NORM(bsQ.trim());
     const bkShown = bestiary.map((b, i) => [b, i]).sort((x, y) => (ORIGENS.indexOf(ogOf(x[0])) - ORIGENS.indexOf(ogOf(y[0]))) || x[1] - y[1]).map(x => x[0])
-        .filter(b => !bkQn || NORM([b.name, b.classe, b.origem, b.notes, b.aparencia, b.manifesta, b.habilidades].join(' ')).includes(bkQn));
+        .filter(b => !bkQn || NORM([b.name, b.classe, b.origem, b.notes, b.aparencia, b.manifesta, b.habilidades, b.fraquezas, b.notaMestre].join(' ')).includes(bkQn));
     const bkIdx = bkSel ? bkShown.findIndex(b => b.id === bkSel) : -1;
     const bkCur = bkIdx >= 0 ? bkShown[bkIdx] : null;
     const bkGo = (i) => { if (i < -1 || i >= bkShown.length) return; setBkDir(i > bkIdx ? 1 : -1); setBkSel(i < 0 ? null : bkShown[i].id); };
@@ -4992,23 +4993,28 @@ function App() {
     // Migra texto antigo das Anotações para os campos certos, sem perder nada:
     // só grava quando o mestre edita um campo (aí salva os campos e o resto nas Anotações).
     const bkSplit = (b) => {
-        if (b.aparencia != null || b.manifesta != null || b.habilidades != null) return { aparencia: b.aparencia || '', manifesta: b.manifesta || '', habilidades: b.habilidades || '', notes: b.notes || '' };
-        const out = { aparencia: '', manifesta: '', habilidades: '', notes: '' }; let cur = 'notes';
+        const out = { aparencia: '', manifesta: '', habilidades: '', fraquezas: '', notaMestre: '', notes: '' }; let cur = 'notes';
         String(b.notes || '').split('\n').forEach(ln => {
-            const t = NORM(ln.trim()).replace(/[^a-z ]/g, '').trim();
-            if (/^aparencia/.test(t)) { cur = 'aparencia'; return; }
-            if (/manifesta/.test(t) && t.length < 40) { cur = 'manifesta'; return; }
-            if (/^habilidades/.test(t)) { cur = 'habilidades'; return; }
-            if (/^(rituais|combate|fraquezas|nota do mestre|classe|origem|subclasse|calculo)/.test(t)) cur = 'notes';
+            const t = NORM(ln.trim()).replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
+            const resto = (ln.match(/[—–:-]\s*(.+)$/) || [])[1] || '';
+            const vai = (k) => { cur = k; if (resto && NORM(resto).replace(/[^a-z ]/g, '').trim() !== t) out[cur] += (out[cur] ? '\n' : '') + resto; };
+            if (/^aparencia( |$)/.test(t)) { vai('aparencia'); return; }
+            if (/manifesta/.test(t) && t.length < 40) { vai('manifesta'); return; }
+            if (/^habilidades( |$)/.test(t)) { vai('habilidades'); return; }
+            if (/^fraquezas?( |$)/.test(t) && (resto || t.length <= 9 || ln.trim() === ln.trim().toUpperCase())) { vai('fraquezas'); return; }
+            if (/^notas? do mestre( |$)/.test(t) && (resto || t.length <= 15 || ln.trim() === ln.trim().toUpperCase())) { vai('notaMestre'); return; }
+            if (/^(rituais|combate|classe|origem|subclasse|calculo)( |$)/.test(t)) cur = 'notes';
             out[cur] += (out[cur] ? '\n' : '') + ln;
         });
         Object.keys(out).forEach(k => out[k] = out[k].trim());
+        // Campo já salvo manda; o texto antigo das Anotações só preenche o que ainda não foi migrado.
+        ['aparencia', 'manifesta', 'habilidades', 'fraquezas', 'notaMestre'].forEach(k => { if (b[k]) out[k] = b[k]; });
         return out;
     };
     const bkSheet = (b, pr, pi) => {
         const attrs = { ...NPC_ATTRS, ...(b.attributes || {}) }, sk = b.skills || {}, st = { '--sc': ORIGEM_COR[ogOf(b)] || '#d8d3c6' };
         const fld = bkSplit(b), calc = bkCalc(b), somaAttr = ATTR_KEYS.reduce((a, k) => a + (Number(attrs[k]) || 0), 0);
-        const setFld = (k, v) => updBeast(b.id, { aparencia: fld.aparencia, manifesta: fld.manifesta, habilidades: fld.habilidades, notes: fld.notes, [k]: v });
+        const setFld = (k, v) => updBeast(b.id, { aparencia: fld.aparencia, manifesta: fld.manifesta, habilidades: fld.habilidades, fraquezas: fld.fraquezas, notaMestre: fld.notaMestre, notes: fld.notes, [k]: v });
         const secTxt = (k, titulo, ph) => (!pr || fld[k]) && h('div', { className: 'cv-card bk-sec' }, h('div', { className: 'cv-tab' }, titulo),
             pr ? h('div', { className: 'bk-ntx' }, fld[k]) : h('textarea', { rows: 3, className: 'bk-ta', value: fld[k], placeholder: ph, onChange: (e) => setFld(k, e.target.value) }));
         const possBox = h('div', { className: 'cv-card bk-sec' }, h('div', { className: 'cv-tab' }, 'Possessão ' + calc.pct + '% — cálculo automático'),
@@ -5079,9 +5085,11 @@ function App() {
             secTxt('manifesta', 'Como se manifesta', 'Sinais antes dela aparecer, como ela age...'),
             secTxt('habilidades', 'Habilidades', 'Habilidades com custo em PD...'),
             ritBox,
+            secTxt('fraquezas', 'Fraquezas', 'O que machuca, trava ou espanta ela...'),
+            secTxt('notaMestre', 'Nota do mestre', 'Onde plantar, segredos, como usar na sessão...'),
             (!pr || fld.notes) && h('div', { className: 'cv-card bk-nt' }, h('div', { className: 'cv-tab' }, 'Anotações do mestre'),
                 pr ? h('div', { className: 'bk-ntx' }, fld.notes)
-                   : h('textarea', { rows: 4, className: 'bk-ta', value: fld.notes, placeholder: 'Combate, fraquezas, pistas, nota do mestre...', onChange: (e) => setFld('notes', e.target.value) })),
+                   : h('textarea', { rows: 4, className: 'bk-ta', value: fld.notes, placeholder: 'Combate, pistas e o resto...', onChange: (e) => setFld('notes', e.target.value) })),
             h('span', { className: 'bk-pn' }, bkPg(pr ? pi : bkIdx)));
     };
     const bkBtn = (t, fn, dis) => h('button', { key: t, type: 'button', onClick: fn, disabled: dis, className: BS_BTN + ' disabled:opacity-30' }, t);
