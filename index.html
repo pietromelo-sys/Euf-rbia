@@ -1315,7 +1315,7 @@ function RegrasLeitor(props) {
     const idx = cur ? chs.indexOf(cur) : -1;
     const go = (n) => { setSel(n); setTimeout(() => { if (topRef.current) topRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); };
     const css = '.rules-page p,.rules-page li,.rules-page td,.rules-page .text-sm{font-size:16px;line-height:1.75}.rules-page .text-xs{font-size:14px;line-height:1.65}.rules-page th{font-size:11px}.rules-page ol{padding-left:1.4rem}';
-    const listEl = h('div', { className: (cur ? 'hidden md:block md:w-72 shrink-0' : 'block md:hidden w-full') },
+    const listEl = h('div', { className: (cur ? 'hidden md:block ' : 'block ') + 'md:w-72 shrink-0' },
         h('div', { className: 'md:sticky md:top-3 space-y-2' },
             h('input', { type: 'text', value: q, placeholder: 'Buscar (ex.: reação, peso, Berserker)...', onChange: (e) => setQ(e.target.value), className: 'w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-green-500' }),
             h('div', { className: 'space-y-1' }, list.map(c => h('button', { key: c.n, type: 'button', onClick: () => go(c.n), className: 'w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg border text-sm ' + (c.n === sel ? 'bg-green-950/30 border-green-500/60 text-zinc-100' : 'bg-zinc-900/60 border-zinc-800 text-zinc-300 hover:border-zinc-600') },
@@ -1334,7 +1334,7 @@ function RegrasLeitor(props) {
             idx < chs.length - 1 ? h('button', { type: 'button', onClick: () => go(chs[idx + 1].n), className: 'text-right text-zinc-400 hover:text-zinc-100' }, chs[idx + 1].name + ' \u2192') : h('span')));
     const welcome = !cur && h('div', { className: 'space-y-4' },
         h('div', null, h('h2', { className: 'text-2xl font-bold text-zinc-100' }, 'Regras do Sistema II'), h('p', { className: 'text-sm text-zinc-400' }, 'Escolha um tópico para ler a página completa. O conteúdo vem do Livro de Regras e é atualizado conforme o livro muda.')),
-        h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3' }, list.map(c => h('button', { key: c.n, type: 'button', onClick: () => go(c.n), className: 'flex items-center gap-3 text-left p-4 rounded-xl border border-zinc-800 bg-zinc-900/60 hover:border-green-500/50' },
+        h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3' }, list.map(c => h('button', { key: c.n, type: 'button', onClick: () => go(c.n), className: 'flex items-center gap-3 text-left p-4 rounded-xl border border-zinc-800 bg-zinc-900/60 hover:border-green-500/50' },
             h(DieIcon, { sides: BK_DIE[c.n] || 20, size: 30, className: 'text-zinc-400 shrink-0' }),
             h('div', null, h('div', { className: 'text-[10px] font-bold uppercase tracking-widest text-zinc-500' }, 'Capítulo ' + c.n), h('div', { className: 'font-bold text-zinc-100' }, c.name))))));
     return h('div', { className: 'flex flex-col md:flex-row gap-4 items-start' }, h('style', null, css), listEl,
@@ -3502,8 +3502,7 @@ function App() {
         return players.filter(p => { if (p.isNpc) return false; const g = p.grupo || p.id, l = players.filter(x => !x.isNpc && (x.grupo || x.id) === g); return (l.find(x => x.id === visible[g]) || l[0]).id === p.id; });
     }
     const addNpc = () => {
-        const _nome = window.prompt('Nome do novo NPC (Cancelar = não criar):', ''); if (_nome === null) return;
-        setNpcs(prev => [...prev, { id: generateId(), pasta: npcFolders.some(f => f.id === npcFolderView) ? npcFolderView : '', name: _nome.trim() || 'Novo NPC', descricao: '', habilidades: [], oculto: false, karma: '', tipo: 'Inimigo', origem: 'Mundano', afinidade: '', pv: 10, san: 10, det: 0, skills: {}, relations: [], notes: '', attributes: { ...NPC_ATTRS }, resumo: '', possessao: '0%', especifica: false, defesa: '', deslocamento: '', sentidos: '', resistencias: '', avatar: '' }]);
+        setNpcs(prev => [...prev, { id: generateId(), pasta: npcFolders.some(f => f.id === npcFolderView) ? npcFolderView : '', name: 'Novo NPC', tipo: 'Inimigo', origem: 'Mundano', afinidade: '', pv: 10, san: 10, det: 0, skills: {}, relations: [], notes: '', attributes: { ...NPC_ATTRS }, resumo: '', possessao: '0%', especifica: false, defesa: '', deslocamento: '', sentidos: '', resistencias: '', avatar: '' }]);
     };
     const criarNpcAuto = (d) => {
         const id = generateId(), pid = generateId();
@@ -3560,7 +3559,7 @@ function App() {
         }
         setPrevActiveId(null);
     };
-    const removeNpc = (id) => { const _n = npcs.find(x => x.id === id); if (!window.confirm('Apagar o NPC ' + ((_n && _n.name) || '') + '? Isso apaga a ficha dele também.')) return;
+    const removeNpc = (id) => {
         const ref = 'npc:' + id;
         setPlayers(prev => prev.filter(x => x.npcId !== id).map(x => ({ ...x, relations: (x.relations || []).filter(r => r.ref !== ref) })));
         setNpcs(prev => prev.filter(n => n.id !== id).map(n => ({ ...n, relations: (n.relations || []).filter(r => r.ref !== ref) })));
@@ -3583,7 +3582,6 @@ function App() {
             return { ...n, skills: rest };
         }));
     };
-    const dupNpc = (npc) => { const id = generateId(); setNpcs(prev => [...prev, { ...npc, id, fichaId: undefined, name: (npc.name || 'NPC') + ' (cópia)', skills: { ...(npc.skills || {}) }, relations: [], habilidades: (npc.habilidades || []).map(x => ({ ...x })) }]); flash('NPC duplicado: ' + (npc.name || 'NPC') + ' (cópia).'); };
     const toNum = (v) => (v === '' ? '' : Number(v));
     const addToInitiative = (entry) => {
         const newEntry = { id: generateId(), value: 0, name: '', ...entry };
@@ -3737,7 +3735,7 @@ function App() {
         setCustomRituals([...customRituals, { id: generateId(), ...ritualDraft, name: ritualDraft.name.trim(), circ: Math.min(9, Math.max(1, Math.floor(Number(ritualDraft.circ) || 1))) }]);
         setRitualDraft(EMPTY_RITUAL);
     };
-    const deleteCustomRitual = (id) => { if (!window.confirm('Remover este ritual do banco?')) return;
+    const deleteCustomRitual = (id) => {
         setCustomRituals(customRituals.filter(r => r.id !== id));
     };
     const addPredefinedRitual = (ritual) => {
@@ -3874,7 +3872,7 @@ function App() {
         setFolderDraft('');
     };
     const renameFolder = (id, name) => setNpcFolders(prev => prev.map(f => f.id === id ? { ...f, name } : f));
-    const deleteFolder = (id) => { if (!window.confirm('Apagar esta pasta? Os NPCs dela ficam sem pasta.')) return;
+    const deleteFolder = (id) => {
         setNpcs(prev => prev.map(n => n.pasta === id ? { ...n, pasta: '' } : n));
         setNpcFolders(prev => prev.filter(f => f.id !== id));
         setNpcFolderView('all');
@@ -3957,9 +3955,7 @@ function App() {
                     h('input', { type: 'text', value: npc.name, onChange: (e) => updateNpc(npc.id, { name: e.target.value }), className: 'w-full bg-transparent text-lg font-bold text-zinc-100 outline-none border-b border-transparent focus:border-red-500' }),
                     h('p', { className: 'text-xs text-zinc-500 uppercase tracking-widest' }, npc.tipo + ' \u2022 ' + (npc.origem || 'Mundano') + ' \u2022 ' + (npc.possessao || '0%')))),
             h('div', { className: 'flex flex-col items-end gap-2 shrink-0' },
-                h('button', { onClick: () => openNpc(npc.id), className: 'text-xs font-bold uppercase px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded border border-zinc-700' }, 'Ver Ficha'),
-                h('button', { onClick: () => updateNpc(npc.id, { oculto: !npc.oculto }), title: npc.oculto ? 'Oculto dos jogadores — clique para mostrar' : 'Visível — clique para ocultar dos jogadores', 'aria-label': 'Ocultar ou mostrar NPC', className: 'text-xs px-3 py-2 rounded border ' + (npc.oculto ? 'bg-amber-900/50 border-amber-500/50 text-amber-200' : 'bg-zinc-800 border-zinc-700 text-zinc-300') }, npc.oculto ? '🙈 Oculto' : '👁 Visível'),
-                h('button', { onClick: () => dupNpc(npc), title: 'Duplicar ficha', className: 'text-xs px-3 py-2 rounded border bg-zinc-800 border-zinc-700 text-zinc-300' }, '⧉ Duplicar'),
+                h('button', { onClick: () => openNpc(npc.id), className: 'text-xs font-bold uppercase px-3 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded border border-zinc-700' }, 'Ver Ficha'),
                 h('button', { onClick: () => removeNpc(npc.id), title: 'Apagar NPC', className: 'text-red-500/50 hover:text-red-500' }, h(Trash2, { size: 14 })))),
         h(AttrRow, { attrs: npc.attributes || NPC_ATTRS, bg: 'bg-zinc-950' }),
         npcOriElEl(npc), h('div', { className: 'grid grid-cols-3 gap-3' }, [['PV', 'pvAtual', 'pv', 'text-red-400'], ['Sanidade', 'sanAtual', 'san', 'text-blue-400'], ['PD (Det)', 'detAtual', 'det', 'text-yellow-500']].map(([lb, cf, mf, col]) =>
@@ -3975,7 +3971,7 @@ function App() {
         setContacts([...contacts, { id: generateId(), name: contactDraft.trim() }]);
         setContactDraft('');
     };
-    const deleteContact = (id) => { if (!window.confirm('Remover este contato?')) return; setContacts(contacts.filter(c => c.id !== id)); };
+    const deleteContact = (id) => setContacts(contacts.filter(c => c.id !== id));
     const handleCreatePlayer = () => {
         const newP = { ...createNewPlayer(`Jogador ${players.length + 1}`), pontosIniciais: masterAttributePoints, limiteAtributo: masterAttributeMax };
         setPlayers([...players, newP]);
@@ -4342,7 +4338,7 @@ function App() {
                     h(ElementIcon, { element: r.element, size: 18 }),
                     h('div', { className: 'min-w-0 flex-1' },
                         h('div', { className: 'font-bold text-zinc-100 truncate' }, r.name),
-                        h('div', { className: 'text-xs text-zinc-500' }, 'Distital ' + r.circ + ' · ' + r.element + ' · ' + (r.cost || '⚠ sem custo') + (r.prop ? ' · Proposta' : ''))),
+                        h('div', { className: 'text-xs text-zinc-500' }, 'Distital ' + r.circ + ' · ' + r.element + ' · ' + (r.cost || 'sem custo') + (r.prop ? ' · Proposta' : ''))),
                     h('button', { onClick: () => addPredefinedRitual(r), className: 'shrink-0 px-3 py-1 bg-purple-800 hover:bg-purple-700 text-xs font-bold uppercase rounded text-white' }, '+ Adicionar')),
                 h('p', { className: 'text-xs text-zinc-400 whitespace-pre-wrap' }, r.effect || 'Sem descrição.'))))));
 
@@ -4489,7 +4485,7 @@ function App() {
     const tabPlayers = unlocked ? openTabs.map(id => players.find(x => x.id === id && !x.isNpc)).filter(Boolean).map(repOf).filter((p, i, a) => a.findIndex(q => gidOf(q) === gidOf(p)) === i) : (mySheet ? [mySheet] : []);
     const closedPlayers = unlocked ? Object.keys(groupsList()).filter(g => !tabPlayers.some(t => gidOf(t) === g)).map(g => visOf(g)).filter(Boolean) : [];
     const chooseGrupo = (g) => { setMeuGrupo(g); try { localStorage.setItem('eu_grupo', g); } catch (e) { } };
-    const lockMaster = () => { if (!window.confirm('Sair do modo mestre?')) return; setUnlocked(false); try { sessionStorage.removeItem('eu_mestre'); } catch (e) { } setActiveTab('stats'); };
+    const lockMaster = () => { setUnlocked(false); try { sessionStorage.removeItem('eu_mestre'); } catch (e) { } setActiveTab('stats'); };
     const selectTab = (id) => { setActivePlayerId(id); if (['master', 'plan', 'camp', 'notes', 'bestiary', 'regras', 'player'].includes(activeTab)) setActiveTab('stats'); setTabMenuOpen(false); };
     const closeTab = (id) => {
         const idx = tabPlayers.findIndex(x => x.id === id);
@@ -4507,13 +4503,13 @@ function App() {
     const areaGid = unlocked ? (activePlayer && !activePlayer.isNpc ? gidOf(activePlayer) : '') : meuGrupo;
     const areaOn = activeTab === 'player' && !!areaGid;
     const temaGid = !unlocked ? '' : (['master', 'plan', 'camp', 'notes', 'bestiary', 'regras'].includes(activeTab) || !areaGid) ? 'mestre' : areaGid;
-    const tabBarEl = h('div', { className: 'cv-tabbar flex flex-wrap items-end gap-1 border-b border-zinc-800' },
+    const tabBarEl = h('div', { className: 'flex items-end gap-1 border-b border-zinc-800' },
         h('div', { className: 'hidden sm:flex items-center gap-2 pr-3 pb-2 text-green-500 font-bold tracking-wider shrink-0' }, h('img', { src: CV_LOGO, alt: 'Convergências', className: 'cv-logo-sm', draggable: false })),
         unlocked && h('div', { onClick: () => { setActiveTab('master'); setTabMenuOpen(false); }, title: 'Área do Mestre', className: TAB_BASE + (masterOn ? 'bg-zinc-900 border-zinc-800 border-t-red-500 text-red-400' : TAB_OFF) }, h(Users, { size: 15 }), 'Mestre'),
         unlocked && h('div', { onClick: () => { setNotesSeen(true); setActiveTab('notes'); setTabMenuOpen(false); }, title: 'Notas da campanha', className: TAB_BASE + (vaultOn ? 'bg-zinc-900 border-zinc-800 border-t-green-500 text-green-500' : TAB_OFF) }, h(Book, { size: 15 }), 'Notas'),
         unlocked && h('div', { onClick: () => { setActiveTab('bestiary'); setTabMenuOpen(false); }, title: 'Bestiário', className: TAB_BASE + (bestOn ? 'bg-zinc-900 border-zinc-800 border-t-red-500 text-red-400' : TAB_OFF) }, h(Skull, { size: 15 }), 'Bestiário'),
         
-        unlocked && h('button', { onClick: lockMaster, title: 'Sair do modo mestre', className: 'cv-sair text-xs font-bold text-zinc-300 hover:text-white px-3 py-2 mb-1 rounded-lg border border-zinc-700 shrink-0' }, '🔒 Sair'),
+        unlocked && h('button', { onClick: lockMaster, title: 'Sair do modo mestre', className: 'text-[11px] text-zinc-500 hover:text-zinc-200 pb-2 shrink-0' }, '🔒 Sair'),
         unlocked && h('span', { title: dbh ? 'Compartilhamento em tempo real com os jogadores' : 'Sem sincronia: falta o endereço do Firebase no arquivo (FIREBASE_URL)', className: 'text-[10px] font-bold pb-2 shrink-0 ' + (!dbh ? 'text-amber-400' : syncSt === 'ao vivo' ? 'text-green-500' : syncSt === 'sem conexão' ? 'text-red-400' : 'text-zinc-500') }, !dbh ? '⚠ sem sincronia' : syncSt === 'ao vivo' ? '● ao vivo' : syncSt === 'sem conexão' ? '● sem conexão' : '● conectando'),
                 false && h('div', { onClick: () => { setActiveTab('plan'); setTabMenuOpen(false); }, title: 'Planejar sessões, cenas e arcos', className: TAB_BASE + (activeTab === 'plan' ? 'bg-zinc-900 border-zinc-800 border-t-purple-500 text-purple-300' : TAB_OFF) }, h(Book, { size: 15 }), 'Planejar'),
         h('div', { onClick: () => { setActiveTab('regras'); setTabMenuOpen(false); }, title: 'Regras do sistema', className: TAB_BASE + (rulesOn ? 'bg-zinc-900 border-zinc-800 border-t-green-500 text-green-500' : TAB_OFF) }, h(Book, { size: 15 }), 'Regras'),
@@ -4529,7 +4525,7 @@ function App() {
         })),
         !unlocked && h('button', { onClick: () => { setMeuGrupo(''); try { localStorage.removeItem('eu_grupo'); } catch (e) { } }, title: 'Voltar para a escolha de personagem', className: 'pb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400 hover:text-white shrink-0' }, '\u21BA Trocar'),
         unlocked && h('div', { className: 'relative pb-1 shrink-0' },
-            h('button', { onClick: () => setTabMenuOpen(o => !o), title: 'Abrir nova aba de jogador', 'aria-label': 'Abrir nova aba de jogador', className: 'w-10 h-10 rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-white flex items-center justify-center' }, h(Plus, { size: 16 })),
+            h('button', { onClick: () => setTabMenuOpen(o => !o), title: 'Abrir nova aba', className: 'w-8 h-8 rounded-full text-zinc-400 hover:bg-zinc-800 hover:text-white flex items-center justify-center' }, h(Plus, { size: 16 })),
             tabMenuOpen && h('div', { className: 'fixed inset-0 z-30', onClick: () => setTabMenuOpen(false) }),
             tabMenuOpen && h('div', { className: 'absolute right-0 top-full mt-1 z-40 w-56 bg-zinc-900 border border-zinc-700 rounded-xl shadow-xl p-1' },
                 closedPlayers.length > 0 && h('div', { className: 'px-3 pt-2 pb-1 text-[10px] uppercase tracking-widest text-zinc-500 font-bold' }, 'Abrir ficha'),
@@ -4870,13 +4866,10 @@ function App() {
     const updateCustomRitual = (id, field, value) => setCustomRituals(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
     const copyRitualToBank = (r) => setCustomRituals(prev => [...prev, { id: generateId(), name: r.name || '', circ: r.circ, element: r.element, cost: r.cost, effect: r.effect || '' }]);
     const importStdRituals = () => setCustomRituals(prev => [...prev, ...PREDEFINED_RITUALS.filter(p => !prev.some(c => NORM(c.name) === NORM(p.name))).map(p => ({ id: generateId(), name: p.name, circ: p.circ, element: p.element, cost: p.cost, effect: p.effect || '' }))]);
-    const RB_IN = 'w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-purple-500';
-    const costParts = (c) => { const t = String(c || ''), a = t.match(/(\d+)\s*SAN/i), b = t.match(/(\d+)\s*PD/i); return [a ? a[1] : '', b ? b[1] : '']; };
-    const costJoin = (san, pd) => [san !== '' && san != null ? san + ' SAN' : '', pd !== '' && pd != null ? pd + ' PD' : ''].filter(Boolean).join(' / ');
-    const costInputs = (cost, set) => { const [san, pd] = costParts(cost); const inp = (v, lb, fn) => h('input', { type: 'number', min: 0, value: v, placeholder: lb, title: 'Custo em ' + lb, 'aria-label': 'Custo em ' + lb, onChange: (e) => fn(e.target.value), className: RB_IN }); return h('div', { className: 'grid grid-cols-2 gap-2' }, inp(san, 'SAN', (v) => set(costJoin(v, pd))), inp(pd, 'PD', (v) => set(costJoin(san, v)))); };
+    const RB_IN = 'w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-purple-500';
     const rbQ = rbSearch.trim().toLowerCase();
     const rbList = [...PREDEFINED_RITUALS.filter(p => !customRituals.some(c => NORM(c.name) === NORM(p.name))).map(r => ({ ...r, std: true, id: 'std:' + r.name })), ...customRituals]
-        .filter(r => (!rbCirc || r.circ === rbCirc) && (!rbQ || (r.name || '').toLowerCase().includes(rbQ) || (r.effect || '').toLowerCase().includes(rbQ) || (r.element || '').toLowerCase().includes(rbQ)))
+        .filter(r => (!rbCirc || r.circ === rbCirc) && (!rbQ || (r.name || '').toLowerCase().includes(rbQ) || (r.effect || '').toLowerCase().includes(rbQ)))
         .sort((a, b) => a.circ - b.circ);
     const rbToggle = (id) => setRbExp(prev => ({ ...prev, [id]: !prev[id] }));
     const rbItem = (r) => {
@@ -4900,7 +4893,7 @@ function App() {
                     h('input', { type: 'text', value: r.name || '', onChange: (e) => updateCustomRitual(r.id, 'name', e.target.value), className: RB_IN + ' sm:col-span-2' }),
                     h(PickSelect, { value: r.circ, onChange: (e) => updateCustomRitual(r.id, 'circ', Number(e.target.value)), className: RB_IN }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(c => h('option', { key: c, value: c }, 'Distital ' + c))),
                     h(PickSelect, { value: r.element, onChange: (e) => updateCustomRitual(r.id, 'element', e.target.value), className: RB_IN }, ['A definir', ...ELEMENTS].map(el => h('option', { key: el, value: el }, el))),
-                    costInputs(r.cost, (v) => updateCustomRitual(r.id, 'cost', v))),
+                    h('input', { type: 'text', value: r.cost || '', placeholder: 'Custo', onChange: (e) => updateCustomRitual(r.id, 'cost', e.target.value), className: RB_IN })),
                 h('textarea', { rows: 4, value: r.effect || '', placeholder: 'Efeito do ritual', onChange: (e) => updateCustomRitual(r.id, 'effect', e.target.value), className: RB_IN })));
     };
     const ritualBankEl = h('details', { open: rbOpen, onToggle: (e) => setRbOpen(e.currentTarget.open), className: 'bg-zinc-900/60 border border-purple-500/20 rounded-xl p-5' },
@@ -4917,12 +4910,12 @@ function App() {
                     h('input', { type: 'text', value: ritualDraft.name, placeholder: 'Nome do ritual', onChange: (e) => setRitualDraft({ ...ritualDraft, name: e.target.value }), className: RB_IN + ' sm:col-span-2' }),
                     h(PickSelect, { value: ritualDraft.circ, onChange: (e) => setRitualDraft({ ...ritualDraft, circ: Number(e.target.value) }), className: RB_IN }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(c => h('option', { key: c, value: c }, 'Distital ' + c))),
                     h(PickSelect, { value: ritualDraft.element, onChange: (e) => setRitualDraft({ ...ritualDraft, element: e.target.value }), className: RB_IN }, ['A definir', ...ELEMENTS].map(el => h('option', { key: el, value: el }, el))),
-                    costInputs(ritualDraft.cost, (v) => setRitualDraft({ ...ritualDraft, cost: v }))),
+                    h('input', { type: 'text', value: ritualDraft.cost, placeholder: 'Custo (ex: 4 SAN / 3 PD)', onChange: (e) => setRitualDraft({ ...ritualDraft, cost: e.target.value }), className: RB_IN })),
                 h('div', { className: 'flex gap-2' },
                     h('textarea', { rows: 2, value: ritualDraft.effect, placeholder: 'Efeito do ritual', onChange: (e) => setRitualDraft({ ...ritualDraft, effect: e.target.value }), className: RB_IN + ' flex-1' }),
                     h('button', { onClick: saveCustomRitual, disabled: !ritualDraft.name.trim(), className: 'px-4 py-1 bg-purple-700 text-xs font-bold uppercase rounded text-white hover:bg-purple-600 disabled:opacity-40 whitespace-nowrap' }, 'Salvar no banco'))),
             h('div', { className: 'flex gap-2' },
-                h('input', { type: 'text', value: rbSearch, placeholder: 'Buscar por nome, efeito ou elemento (ex.: Assombre)...', onChange: (e) => setRbSearch(e.target.value), className: RB_IN + ' flex-1' }),
+                h('input', { type: 'text', value: rbSearch, placeholder: 'Buscar por nome ou efeito...', onChange: (e) => setRbSearch(e.target.value), className: RB_IN + ' flex-1' }),
                 h(PickSelect, { title: "Filtrar por Distital", value: rbCirc, onChange: (e) => setRbCirc(Number(e.target.value)), className: RB_IN + ' !w-auto' }, h('option', { value: 0 }, 'Todos os Distitais'), [1, 2, 3, 4, 5, 6, 7, 8, 9].map(c => h('option', { key: c, value: c }, 'Distital ' + c)))),
             rbList.length === 0 && h('p', { className: 'text-sm text-zinc-600 italic' }, 'Nenhum ritual encontrado.'),
             h('div', { className: 'space-y-2 max-h-[32rem] overflow-y-auto pr-1' }, rbList.map(r => rbItem(r)))));
@@ -4934,9 +4927,8 @@ function App() {
     const bsNum = (v) => (v === '' || v === null || v === undefined ? 0 : v);
     const updBeast = (id, u) => setBestiary(prev => prev.map(b => b.id === id ? { ...b, ...u } : b));
     const addBeast = () => {
-        const _nome = window.prompt('Nome da nova criatura (Cancelar = não criar):', ''); if (_nome === null) return;
         const id = generateId();
-        setBestiary(prev => [{ id, name: _nome.trim(), possessao: '', defesa: '', deslocamento: '', subclasse: '', aparencia: '', manifestacao: '', habilidades: '', fraquezas: '', especie: '', origem: 'Mundano', classe: '', avatar: '', attributes: { ...NPC_ATTRS }, skills: {}, pv: 10, san: 10, det: 0, notes: '' }, ...prev]);
+        setBestiary(prev => [{ id, name: '', origem: 'Mundano', classe: '', avatar: '', attributes: { ...NPC_ATTRS }, skills: {}, pv: 10, san: 10, det: 0, notes: '' }, ...prev]);
         setBsQ(''); setBkSel(id); setBkDir(1);
     };
     const dupBeast = (b) => {
@@ -5027,13 +5019,7 @@ function App() {
             h('div', { className: 'cv-card cv-skills bk-sk' }, h('div', { className: 'cv-tab' }, 'Perícias'),
                 h('div', { className: 'cv-legend' }, [0, 1, 2, 3].map(i => h('span', { key: i }, h(SkillIcon, { lv: i, size: 12 }), SK_LV_NAME[i] + ' +' + SK_LV[i]))),
                 h('div', { className: 'cv-skcols' }, skCols)),
-            h('div', { className: 'cv-card bk-nt' }, h('div', { className: 'cv-tab' }, 'Dados da criatura'),
-                h('div', { className: 'grid grid-cols-2 sm:grid-cols-4 gap-2' }, [['possessao', 'Possessão %', 'number'], ['defesa', 'Defesa/Armadura', 'number'], ['deslocamento', 'Deslocamento', 'number'], ['subclasse', 'Subclasse', 'text']].map(([f, lb, tp]) =>
-                    h('label', { key: f, className: 'cv-f' }, h('span', null, lb), pr ? h('div', { className: 'bk-val' }, String(b[f] ?? '—')) : h('input', { type: tp, min: 0, value: b[f] ?? '', placeholder: lb, onChange: (e) => updBeast(b.id, { [f]: e.target.value }) }))))),
-            [['aparencia', 'Aparência'], ['manifestacao', 'Como se manifesta'], ['habilidades', 'Habilidades (nome · custo · o que faz)'], ['fraquezas', 'Fraquezas'], ['especie', 'Espécie / onde cada um foi plantado']].filter(([f]) => !pr || b[f]).map(([f, lb]) =>
-                h('div', { key: f, className: 'cv-card bk-nt' }, h('div', { className: 'cv-tab' }, lb),
-                    pr ? h('div', { className: 'bk-ntx' }, b[f]) : h('textarea', { rows: 3, className: 'bk-ta', value: b[f] || '', placeholder: lb + '...', onChange: (e) => updBeast(b.id, { [f]: e.target.value }) }))),
-            (!pr || b.notes) && h('div', { className: 'cv-card bk-nt' }, h('div', { className: 'cv-tab' }, 'Anotações do mestre'),
+            (!pr || b.notes) && h('div', { className: 'cv-card bk-nt' }, h('div', { className: 'cv-tab' }, 'Anotações'),
                 pr ? h('div', { className: 'bk-ntx' }, b.notes)
                    : h('textarea', { rows: 4, className: 'bk-ta', value: b.notes || '', placeholder: 'Ataques, comportamento, habilidades, fraquezas, pistas...', onChange: (e) => updBeast(b.id, { notes: e.target.value }) })),
             h('span', { className: 'bk-pn' }, bkPg(pr ? pi : bkIdx)));
@@ -5514,27 +5500,6 @@ function App() {
                                     React.createElement("span", { className: "font-mono text-zinc-500" }, npcRoll.n + "d6 [" + (npcRoll.dice || []).join(" + ") + "] + " + npcRoll.base + " ="),
                                     " ",
                                     React.createElement("span", { className: "font-black text-green-400" }, npcRoll.total)))),
-                            React.createElement("div", { className: "space-y-3" },
-                                React.createElement("div", null,
-                                    React.createElement("span", { className: "text-[10px] text-zinc-500 uppercase font-bold block mb-1" }, "Descrição"),
-                                    React.createElement("textarea", { value: npcOpen.descricao || '', rows: 3, placeholder: "Quem é, aparência, papel na história...", onChange: (e) => updateNpc(npcOpen.id, { descricao: e.target.value }), className: "w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100" })),
-                                React.createElement("div", null,
-                                    React.createElement("div", { className: "flex items-center justify-between" },
-                                        React.createElement("span", { className: "text-[10px] text-zinc-500 uppercase font-bold" }, "Habilidades (nome · custo em PD · descrição)"),
-                                        React.createElement("button", { type: "button", onClick: () => updateNpc(npcOpen.id, { habilidades: [...(npcOpen.habilidades || []), { nome: '', custo: '', desc: '' }] }), className: "text-xs px-3 py-2 rounded bg-zinc-800 border border-zinc-700 text-zinc-200" }, "+ Habilidade")),
-                                    (npcOpen.habilidades || []).map((hb, i) => { const muda = (c, v) => updateNpc(npcOpen.id, { habilidades: npcOpen.habilidades.map((x, j) => j === i ? { ...x, [c]: v } : x) });
-                                        return React.createElement("div", { key: i, className: "grid grid-cols-1 sm:grid-cols-[1fr_90px_auto] gap-2 mt-2" },
-                                            React.createElement("input", { value: hb.nome || '', placeholder: "Nome da habilidade", onChange: (e) => muda('nome', e.target.value), className: "bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100" }),
-                                            React.createElement("input", { value: hb.custo || '', placeholder: "Custo PD", inputMode: "numeric", onChange: (e) => muda('custo', e.target.value), className: "bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100" }),
-                                            React.createElement("button", { type: "button", title: "Remover habilidade", onClick: () => updateNpc(npcOpen.id, { habilidades: npcOpen.habilidades.filter((x, j) => j !== i) }), className: "px-3 py-2 rounded border border-zinc-800 text-red-400" }, "✕"),
-                                            React.createElement("textarea", { value: hb.desc || '', rows: 2, placeholder: "O que faz", onChange: (e) => muda('desc', e.target.value), className: "sm:col-span-3 bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100" })); })),
-                                React.createElement("div", { className: "grid grid-cols-1 sm:grid-cols-[1fr_140px] gap-3" },
-                                    React.createElement("div", null,
-                                        React.createElement("span", { className: "text-[10px] text-zinc-500 uppercase font-bold block mb-1" }, "Anotações do mestre (segredo, jogador não vê)"),
-                                        React.createElement("textarea", { value: npcOpen.notes || '', rows: 3, placeholder: "Segredos, planos, onde aparece...", onChange: (e) => updateNpc(npcOpen.id, { notes: e.target.value }), className: "w-full bg-zinc-950 border border-amber-500/30 rounded px-3 py-2 text-sm text-zinc-100" })),
-                                    React.createElement("div", null,
-                                        React.createElement("span", { className: "text-[10px] text-zinc-500 uppercase font-bold block mb-1" }, "Karma"),
-                                        React.createElement("input", { value: npcOpen.karma || '', placeholder: "Karma", onChange: (e) => updateNpc(npcOpen.id, { karma: e.target.value }), className: "w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100" })))),
                             React.createElement("div", null,
                                 React.createElement("span", { className: "text-[10px] text-zinc-500 uppercase font-bold block mb-1" }, "Sentidos"),
                                 React.createElement("input", { type: "text", value: npcOpen.sentidos || '', onChange: (e) => updateNpc(npcOpen.id, { sentidos: e.target.value }), className: "w-full bg-zinc-950 border border-zinc-800 rounded px-2 py-1 text-zinc-100 focus:outline-none focus:border-red-500" })),
@@ -6594,7 +6559,7 @@ html body #root p[class*="text-red-400"]{font-size:14px;color:#f3c9c4;background
 <script id="avisos-voltar-js">
 (()=>{
 /* AO LANÇAR UMA ATUALIZAÇÃO: troque o número e o texto */
-const VERSAO='4',NOVIDADES=['Interface corrigida: regras sem cortar, menu organizado e botões maiores no celular.','NPC com descrição, habilidades, anotações do mestre e olho de ocultar.','Bestiário com Possessão, Defesa, Deslocamento e seções nomeadas.','Rituais com custo em campos SAN e PD.','Excluir e sair do modo mestre agora pedem confirmação.'];
+const VERSAO='3',NOVIDADES=['Chat com letra maior e aviso de mensagem nova.','Inventário sem arrastar para o lado.','Bestiário com área de rituais.','Melhor suporte para usar como aplicativo no celular.','Telas adaptadas: entrada, mensagens, regras, bestiário e itens.','Avisos quando a internet cai, volta ou quando há atualização.','O botão voltar do celular fecha a janela aberta.','Área do mestre centralizada, com abas.'];
 let t;const fecha=()=>{const a=document.getElementById('av-net');if(a)a.remove()};
 function aviso(txt,ruim,acao,fn,fica){fecha();clearTimeout(t);const a=document.createElement('div');a.id='av-net';a.setAttribute('role','status');if(ruim)a.className='ruim';const m=document.createElement('span');m.textContent=txt;const b=document.createElement('button');b.type='button';b.textContent=acao||'✕';b.onclick=fn||fecha;a.append(m,b);document.body.append(a);if(!fica)t=setTimeout(fecha,6000)}
 const off=()=>aviso('Sem internet. As mudanças podem não ser salvas.',true,null,null,true);
@@ -6614,73 +6579,4 @@ const marcar=()=>{try{history.pushState({janela:1},'');guarda=true}catch(e){}};
 new MutationObserver(()=>{if(ignora)return;const a=aberta();if(a&&!guarda)marcar();else if(!a&&guarda){guarda=false;ignora=true;history.back()}}).observe(document.body,{childList:true,subtree:true});
 addEventListener('popstate',()=>{if(ignora){ignora=false;if(aberta())marcar();return}guarda=false;const a=aberta();if(a){a[1]();setTimeout(()=>{if(aberta()&&!guarda)marcar()},80)}});
 })();
-</script>
-
-<style id="correcoes-ui">
-/* Correções de interface (2027-01-02): responsivo, toque, contraste. Não altera dados. */
-html,body{max-width:100%;overflow-x:hidden}
-body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
-img,video,iframe{max-width:100%}
-button{min-height:40px}
-input,select,textarea{font-size:16px}
-@media(min-width:768px){input,select,textarea{font-size:14px}}
-input[type=number]{min-height:40px}
-:focus-visible{outline:2px solid #e9e5da;outline-offset:2px}
-[class*="text-zinc-500"]{color:#a8a29e!important}
-[class*="text-zinc-600"]{color:#a1a1aa!important}
-::placeholder{color:#9c978c!important;opacity:1}
-h1,h2,h3{font-family:inherit}
-.bk-title,.cv-gate-t{font-family:'Pirata One',serif}
-.cv-tabbar{row-gap:4px}
-.cv-tabbar .cv-sair{order:99;margin-left:auto}
-html body :is(.mi-btn,.emb-fab,.chat-root .chat-fab){width:44px!important;height:44px!important;font-size:18px!important}
-.cv-lv,.cv-arr{min-width:40px;min-height:40px}
-.cv-step button{min-width:40px;min-height:40px}
-.bk-chips{flex-wrap:wrap}
-.bk-book,.bk-wrap{max-width:100%}
-.rules-page{max-width:100%;overflow-x:auto}
-html body #root table{display:table;width:100%;max-width:none;overflow:visible}
-@media(max-width:640px){
- .cv-tabbar>*{flex-shrink:1}
- .bk-spread{grid-template-columns:1fr!important}
- .hub-g{grid-template-columns:1fr!important}
-}
-#salvo-toast{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:500;background:#14532d;color:#f0fdf4;border:1px solid #22c55e;border-radius:999px;padding:6px 14px;font:700 13px system-ui;opacity:0;pointer-events:none;transition:opacity .25s}
-#salvo-toast.on{opacity:1}
-#calc-poss{position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:16px}
-#calc-poss>div{background:#18181b;border:1px solid #3f3f46;border-radius:16px;padding:20px;max-width:480px;width:100%;max-height:88dvh;overflow:auto;color:#f4f4f5;font-family:system-ui}
-#calc-poss input,#calc-poss select{width:100%;background:#09090b;border:1px solid #3f3f46;border-radius:8px;padding:10px;color:#fff;margin:4px 0 12px}
-#calc-poss button{min-height:44px;border-radius:8px;padding:0 16px;background:#3f3f46;color:#fff;border:0;font-weight:700}
-</style>
-<script id="correcoes-ui-js">
-(()=>{try{
-/* feedback salvo */
-const toast=document.createElement('div');toast.id='salvo-toast';toast.textContent='Salvo ✓';toast.setAttribute('role','status');document.body.append(toast);
-let tt;const mostra=()=>{toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),1400)};
-let deb;document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#calc-poss'))return;clearTimeout(deb);deb=setTimeout(mostra,700)},true);
-document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#calc-poss'))return;clearTimeout(deb);deb=setTimeout(mostra,700)},true);
-/* rotulos e explicacoes */
-const MARCOS=[[15,'Classe: recursos da classe, +1 atributo, perícias e habilidade de classe'],[20,'2 perícias Treinadas'],[25,'+2 perícias Treinadas'],[30,'+1 atributo (limite 4)'],[35,'Origem'],[40,'Ritual Distital 5; uma Treinada vira Graduada'],[45,'Subclasse, 1º degrau'],[50,'+1 atributo (limite 5)'],[55,'+25 PV, +25 SAN, +1 atributo; −1 perícia Treinada'],[60,'Três rituais Distital 7'],[65,'−35 SAN; subclasse 2º degrau'],[75,'Recebe uma Entidade'],[85,'Marcos altos do livro (conferir no livro)'],[100,'Imortalidade (conferir no livro)']];
-const BASES={Combatente:[23,15,20],Rastreador:[20,10,25],Alquimista:[15,25,20],Curandeiro:[25,25,20]};
-function calc(){
- const ov=document.createElement('div');ov.id='calc-poss';
- ov.innerHTML='<div role="dialog" aria-modal="true" aria-label="Calculadora de Possessão"><h2>Calculadora de Possessão</h2><label>Possessão %<input id="cp-p" type="number" min="0" max="100" step="5" value="75"></label><label>Classe<select id="cp-c">'+Object.keys(BASES).map(c=>'<option>'+c+'</option>').join('')+'</select></label><div id="cp-r"></div><button type="button" id="cp-x">Fechar</button></div>';
- document.body.append(ov);
- const upd=()=>{const p=Math.max(0,Math.min(100,+ov.querySelector('#cp-p').value||0)),c=ov.querySelector('#cp-c').value,[pv,san,pd]=BASES[c];
-  const pvT=pv+(p>=55?25:0),sanT=san+(p>=55?25:0)-(p>=65?35:0);
-  ov.querySelector('#cp-r').innerHTML='<p><b>'+c+' a '+p+'%:</b> PV '+pvT+' · SAN '+sanT+' · PD '+pd+' (base da classe + marcos; o mestre pode ajustar)</p><ul>'+MARCOS.filter(([m])=>p>=m).map(([m,t])=>'<li><b>'+m+'%</b> — '+t+'</li>').join('')+'</ul>'+(p<15?'<p>Ainda sem classe (classe entra aos 15%).</p>':'')};
- ov.querySelector('#cp-p').oninput=upd;ov.querySelector('#cp-c').onchange=upd;upd();
- ov.querySelector('#cp-x').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()};
-}
-setInterval(()=>{
- const b=document.getElementById('manut-btn');if(b&&!b.title)b.title='Mostra uma tela 404 falsa para os jogadores (o mestre continua vendo o site). Toque de novo para desligar.';
- const mf=document.getElementById('mf');if(mf&&mf.placeholder==='Procurar seção…'){mf.placeholder='Procurar seção do mestre…';mf.title='Filtra as seções da Área do Mestre'}
- document.querySelectorAll('button').forEach(x=>{if(x.textContent.trim()==='Baixar PDF'){x.textContent='⬇ Baixar bestiário (PDF)';x.title='Baixa o bestiário inteiro em PDF, com imagem, rituais e anotações'}});
- const nav=document.querySelector('.cv-mnavw');
- if(nav&&!document.getElementById('btn-calc-poss')){const btn=document.createElement('button');btn.type='button';btn.id='btn-calc-poss';btn.className='cv-mnav';btn.textContent='🧮 Calculadora de Possessão';btn.title='Marcos de Possessão e recursos por classe';btn.onclick=calc;nav.append(btn)}
- /* grafia das pastas na tela, sem mexer nos dados salvos */
- const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
- while(n=walker.nextNode()){if(n.nodeValue==='Intidades')n.nodeValue='Entidades';else if(n.nodeValue==='Intidades Supremas')n.nodeValue='Entidades Supremas'}
-},900);
-}catch(e){}})();
 </script>
