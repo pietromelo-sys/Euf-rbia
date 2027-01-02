@@ -364,6 +364,16 @@ div.min-h-screen.bg-zinc-950{border-radius:26px;background:transparent !importan
 .bk-sheet .bk-pn{right:28px}
 .bk-ntx{white-space:pre-wrap;font-size:14px;color:#e6e2d8;padding:8px 10px}
 .bk-sec{grid-column:1/-1;min-width:0}
+.bk-token{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:10px}
+.bk-token-img{width:150px;max-width:45vw;max-height:230px;object-fit:contain;display:block;border-radius:12px;background:repeating-conic-gradient(#1c1b19 0% 25%,#121110 0% 50%) 0 0/18px 18px;border:1px solid rgba(233,229,218,.2);padding:6px}
+.bk-token-vazio{width:150px;max-width:45vw;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:#6b685f;font:500 11px Oswald,sans-serif;letter-spacing:.14em;text-transform:uppercase;border:1px dashed rgba(233,229,218,.25);border-radius:12px;padding:10px}
+.bk-token-acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bk-token-btn{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:9px;border:1px solid rgba(233,229,218,.3);background:#1d1c1a;color:#e9e5da;font:600 12px Oswald,sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.bk-token-btn:hover{border-color:rgba(233,229,218,.65);color:#fff}
+.bk-token-btn.baixar{background:#5b161b;border-color:rgba(239,106,115,.55)}
+.bk-token-btn.remover{background:transparent;color:#8a867c}
+.bk-token-btn.remover:hover{color:#ef6a73;border-color:rgba(239,106,115,.55)}
+.bk-token-dica{flex-basis:100%;color:#8a867c;font-size:12px}
 .bk-l2{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:14px;align-items:end}
 .bk-poss{display:grid;gap:8px;font-size:13px;color:#cfcac0}
 .bk-poss .tot{display:flex;flex-wrap:wrap;gap:6px}
@@ -4937,7 +4947,7 @@ function App() {
     const updBeast = (id, u) => setBestiary(prev => prev.map(b => b.id === id ? { ...b, ...u } : b));
     const addBeast = () => {
         const id = generateId();
-        setBestiary(prev => [{ id, name: '', origem: 'Mundano', classe: '', possessao: '', aparencia: '', manifesta: '', habilidades: '', fraquezas: '', notaMestre: '', avatar: '', attributes: { ...NPC_ATTRS }, skills: {}, pv: 10, san: 10, det: 0, notes: '' }, ...prev]);
+        setBestiary(prev => [{ id, name: '', origem: 'Mundano', classe: '', possessao: '', aparencia: '', manifesta: '', habilidades: '', fraquezas: '', notaMestre: '', avatar: '', tokenCompleto: '', attributes: { ...NPC_ATTRS }, skills: {}, pv: 10, san: 10, det: 0, notes: '' }, ...prev]);
         setBsQ(''); setBkSel(id); setBkDir(1);
     };
     const dupBeast = (b) => {
@@ -5060,6 +5070,43 @@ function App() {
             : h('label', { className: 'bk-ph', title: 'Clique para escolher a imagem' },
                 b.avatar ? h('img', { src: b.avatar, alt: b.name || '' }) : h('div', { className: 'bk-ph0' }, h(Skull, { size: 54 }), 'Escolher imagem'),
                 h('input', { type: 'file', accept: 'image/*', className: 'hidden', onChange: async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; try { updBeast(b.id, { avatar: await fileToPortrait(f) }); } catch (err) { flash('Não foi possível ler essa imagem.'); } } }));
+        // Token completo (corpo inteiro): separado da imagem/rosto da ficha.
+        // Guarda em PNG com transparência, sem recortar; só reduz se passar de 1024px.
+        const bkFileToToken = (file) => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const esc = Math.min(1, 1024 / Math.max(img.width, img.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(img.width * esc)); canvas.height = Math.max(1, Math.round(img.height * esc));
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    resolve(canvas.toDataURL('image/png'));
+                };
+                img.onerror = reject;
+                img.src = reader.result;
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+        const bkBaixarToken = () => {
+            if (!b.tokenCompleto) return;
+            const nome = NORM(b.name || 'criatura').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'criatura';
+            const a = document.createElement('a');
+            a.href = b.tokenCompleto; a.download = nome + '-token.png';
+            document.body.appendChild(a); a.click(); a.remove();
+        };
+        const tokenBox = (!pr || b.tokenCompleto) && h('div', { className: 'cv-card bk-sec' }, h('div', { className: 'cv-tab' }, 'Token completo'),
+            h('div', { className: 'bk-token' },
+                b.tokenCompleto
+                    ? h('img', { className: 'bk-token-img', src: b.tokenCompleto, alt: 'Token completo de ' + (b.name || 'criatura') })
+                    : h('div', { className: 'bk-token-vazio' }, h(Skull, { size: 40 }), 'Nenhum token salvo'),
+                !pr && h('div', { className: 'bk-token-acoes' },
+                    h('label', { className: 'bk-token-btn' }, b.tokenCompleto ? 'Trocar token' : 'Enviar token',
+                        h('input', { type: 'file', accept: 'image/png,image/*', className: 'hidden', onChange: async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; try { updBeast(b.id, { tokenCompleto: await bkFileToToken(f) }); flash('Token completo salvo na ficha.'); } catch (err) { flash('Não foi possível ler essa imagem.'); } } })),
+                    b.tokenCompleto && h('button', { type: 'button', className: 'bk-token-btn baixar', onClick: bkBaixarToken }, 'Baixar token'),
+                    b.tokenCompleto && h('button', { type: 'button', className: 'bk-token-btn remover', onClick: () => updBeast(b.id, { tokenCompleto: '' }) }, 'Remover token')),
+                !pr && h('div', { className: 'bk-token-dica' }, 'Token de corpo inteiro, separado da imagem da ficha. Fica salvo aqui para baixar direto quando precisar.')));
         const ritBox = h('div', { className: 'bk-rit' }, h('h3', null, 'Rituais'),
                 (b.rituais || []).map((r, n) => { const muda = (c, v) => updBeast(b.id, { rituais: b.rituais.map((x, j) => j === n ? { ...x, [c]: v } : x) });
                     return pr ? h('p', { key: n }, h('b', null, r.n || 'Ritual'), r.c ? ' (' + r.c + ')' : '', ' ', r.d || '') : h('div', { key: n, className: 'bk-r' },
@@ -5081,6 +5128,7 @@ function App() {
                 h('div', { className: 'cv-legend' }, [0, 1, 2, 3].map(i => h('span', { key: i }, h(SkillIcon, { lv: i, size: 12 }), SK_LV_NAME[i] + ' +' + SK_LV[i]))),
                 h('div', { className: 'cv-skcols' }, skCols)),
             possBox,
+            tokenBox,
             secTxt('aparencia', 'Aparência', 'Como ela é fisicamente...'),
             secTxt('manifesta', 'Como se manifesta', 'Sinais antes dela aparecer, como ela age...'),
             secTxt('habilidades', 'Habilidades', 'Habilidades com custo em PD...'),
