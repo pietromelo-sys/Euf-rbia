@@ -347,7 +347,7 @@ div.min-h-screen.bg-zinc-950{border-radius:26px;background:transparent !importan
 .bk-spread.one.pv .bk-page{animation:bk-sl-p .45s cubic-bezier(.3,.7,.2,1) both}
 @keyframes bk-sl-n{from{transform:translateX(80px);opacity:0}to{transform:none;opacity:1}}
 @keyframes bk-sl-p{from{transform:translateX(-80px);opacity:0}to{transform:none;opacity:1}}
-.bk-page.bk-sheet{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-areas:"ph top" "bars sk" "nt nt";gap:14px 18px;align-items:start}
+.bk-page.bk-sheet{display:grid;grid-template-columns:240px minmax(0,1fr);grid-template-areas:"ph top" "bars sk";gap:14px 18px;align-items:start}
 .bk-phw{grid-area:ph;display:flex;flex-direction:column;gap:6px}
 .bk-sheet .bk-ph{width:100%}
 .bk-top{grid-area:top;display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -360,10 +360,19 @@ div.min-h-screen.bg-zinc-950{border-radius:26px;background:transparent !importan
 .bk-sheet .cv-die b{font-size:28px}
 .bk-bars{grid-area:bars;display:flex;flex-direction:column;gap:12px}
 .bk-sk{grid-area:sk;min-width:0}
-.bk-nt{grid-area:nt}
+.bk-nt{grid-column:1/-1;min-width:0}
 .bk-sheet .bk-pn{right:28px}
 .bk-ntx{white-space:pre-wrap;font-size:14px;color:#e6e2d8;padding:8px 10px}
-@media(max-width:900px){.bk-page.bk-sheet{grid-template-columns:1fr;grid-template-areas:"ph" "top" "bars" "sk" "nt"}.bk-phw{max-width:260px;margin:0 auto;width:100%}}
+.bk-sec{grid-column:1/-1;min-width:0}
+.bk-l2{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:14px;align-items:end}
+.bk-poss{display:grid;gap:8px;font-size:13px;color:#cfcac0}
+.bk-poss .tot{display:flex;flex-wrap:wrap;gap:6px}
+.bk-poss .tot span{padding:3px 10px;border:1px solid rgba(233,229,218,.25);border-radius:999px;font:500 11px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.bk-poss ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px 16px}
+.bk-poss li{opacity:.45}.bk-poss li.on{opacity:1}.bk-poss li b{color:#fff;font-family:Oswald,sans-serif;letter-spacing:.06em}
+.bk-poss .aviso{color:#8a867c;font-size:12px}
+@media(max-width:900px){.bk-l2{grid-template-columns:minmax(0,1fr) 110px}}
+@media(max-width:900px){.bk-page.bk-sheet{grid-template-columns:1fr;grid-template-areas:"ph" "top" "bars" "sk"}.bk-phw{max-width:260px;margin:0 auto;width:100%}}
 #bk-print{display:none}
 @media print{
  @page{size:A4 portrait;margin:0}
@@ -375,7 +384,7 @@ div.min-h-screen.bg-zinc-950{border-radius:26px;background:transparent !importan
  .bkp-page{box-sizing:border-box;width:210mm;height:297mm;overflow:hidden;break-after:page;page-break-after:always;break-inside:avoid;background:#050505;position:relative}
  .bkp-page:last-child{break-after:auto;page-break-after:auto}
  .bkp-page>.bk-page{width:100%;height:100%;min-height:0;box-sizing:border-box;box-shadow:none;border-radius:0;padding:12mm 13mm 15mm}
- #bk-print .bk-page.bk-sheet{grid-template-columns:185px minmax(0,1fr);grid-template-areas:"ph top" "bars sk" "nt nt";gap:12px 16px}
+ #bk-print .bk-page.bk-sheet{grid-template-columns:185px minmax(0,1fr);grid-template-areas:"ph top" "bars sk";gap:12px 16px}
  #bk-print .bk-phw{max-width:none;width:100%;margin:0}
  #bk-print .bk-top{gap:10px}
  #bk-print .bk-l1{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
@@ -4928,7 +4937,7 @@ function App() {
     const updBeast = (id, u) => setBestiary(prev => prev.map(b => b.id === id ? { ...b, ...u } : b));
     const addBeast = () => {
         const id = generateId();
-        setBestiary(prev => [{ id, name: '', origem: 'Mundano', classe: '', avatar: '', attributes: { ...NPC_ATTRS }, skills: {}, pv: 10, san: 10, det: 0, notes: '' }, ...prev]);
+        setBestiary(prev => [{ id, name: '', origem: 'Mundano', classe: '', possessao: '', aparencia: '', manifesta: '', habilidades: '', avatar: '', attributes: { ...NPC_ATTRS }, skills: {}, pv: 10, san: 10, det: 0, notes: '' }, ...prev]);
         setBsQ(''); setBkSel(id); setBkDir(1);
     };
     const dupBeast = (b) => {
@@ -4938,14 +4947,14 @@ function App() {
     };
     const delBeast = (id) => { setBestiary(prev => prev.filter(b => b.id !== id)); setBsDel(null); setBkSel(null); setBkDir(-1); };
     const beastToNpc = (b) => {
-        setNpcs(prev => [...prev, { id: generateId(), pasta: '', name: b.name || 'Criatura', tipo: 'Inimigo', origem: b.origem || 'Mundano', afinidade: '', pv: Number(b.pv) || 0, san: Number(b.san) || 0, det: Number(b.det) || 0, skills: { ...(b.skills || {}) }, relations: [], notes: b.notes || '', attributes: { ...NPC_ATTRS, ...(b.attributes || {}) }, resumo: b.classe ? 'Classe: ' + b.classe : '', possessao: '0%', especifica: false, defesa: '', deslocamento: '', sentidos: '', resistencias: '', avatar: b.avatar || '' }]);
+        setNpcs(prev => [...prev, { id: generateId(), pasta: '', name: b.name || 'Criatura', tipo: 'Inimigo', origem: b.origem || 'Mundano', afinidade: '', pv: Number(b.pv) || 0, san: Number(b.san) || 0, det: Number(b.det) || 0, skills: { ...(b.skills || {}) }, relations: [], notes: [b.aparencia && 'APARÊNCIA\n' + b.aparencia, b.manifesta && 'COMO SE MANIFESTA\n' + b.manifesta, b.habilidades && 'HABILIDADES\n' + b.habilidades, b.notes].filter(Boolean).join('\n\n'), attributes: { ...NPC_ATTRS, ...(b.attributes || {}) }, resumo: b.classe ? 'Classe: ' + b.classe : '', possessao: (bkPoss(b) || 0) + '%', especifica: false, defesa: '', deslocamento: '', sentidos: '', resistencias: '', avatar: b.avatar || '' }]);
         flash('NPC criado a partir de ' + (b.name || 'criatura') + '. Ele está em NPCs & Inimigos.');
     };
     // ---- Bestiário em formato de livro (aba própria; só o mestre vê) ----
     const ogOf = (b) => b.origem || 'Mundano';
     const bkQn = NORM(bsQ.trim());
     const bkShown = bestiary.map((b, i) => [b, i]).sort((x, y) => (ORIGENS.indexOf(ogOf(x[0])) - ORIGENS.indexOf(ogOf(y[0]))) || x[1] - y[1]).map(x => x[0])
-        .filter(b => !bkQn || NORM([b.name, b.classe, b.origem, b.notes].join(' ')).includes(bkQn));
+        .filter(b => !bkQn || NORM([b.name, b.classe, b.origem, b.notes, b.aparencia, b.manifesta, b.habilidades].join(' ')).includes(bkQn));
     const bkIdx = bkSel ? bkShown.findIndex(b => b.id === bkSel) : -1;
     const bkCur = bkIdx >= 0 ? bkShown[bkIdx] : null;
     const bkGo = (i) => { if (i < -1 || i >= bkShown.length) return; setBkDir(i > bkIdx ? 1 : -1); setBkSel(i < 0 ? null : bkShown[i].id); };
@@ -4967,8 +4976,52 @@ function App() {
                 h('span', { className: 'min-w-0' }, h('b', { className: 'block truncate' }, b.name || 'Sem nome'), h('small', null, [b.classe, 'Vida ' + bsNum(b.pv) + ' · San ' + bsNum(b.san) + ' · Det ' + bsNum(b.det)].filter(Boolean).join(' · '))),
                 h('span', { className: 'dots' }), h('em', null, bkPg(i)))))),
         h('span', { className: 'bk-pn' }, 1));
+    // Possessão + calculadora (marcos do livro) e campos separados do bestiário
+    const BK_CLASSES = { Combatente: [23, 15, 20, 5], Rastreador: [20, 10, 25, 5], Alquimista: [15, 25, 20, 0], Curandeiro: [25, 25, 20, 5] };
+    const BK_MARCOS = [[15, 'Classe: recursos da classe, +1 atributo, perícias e habilidade de classe'], [20, '+2 perícias Treinadas'], [25, '+2 perícias Treinadas'], [30, '+1 atributo · limite 4'], [35, 'Origem'], [40, 'Ritual Distital 5 · uma Treinada vira Graduada'], [45, 'Subclasse (1º degrau)'], [50, '+1 atributo · limite 5'], [55, '+25 PV, +25 SAN, +1 atributo · −1 perícia Treinada'], [60, 'Três rituais Distital 7 · perda de Graduado'], [65, '−35 SAN · subclasse (2º degrau)'], [75, 'Recebe uma Entidade'], [85, '+1 atributo, 3 Graduadas, 3 benefícios de rituais/criações'], [95, '+30 Armadura · limite 7 · subclasse (3º degrau)'], [100, 'Imortalidade · todos os rituais · limite 9']];
+    const bkPoss = (b) => { if (b.possessao !== '' && b.possessao != null) return Math.max(0, Math.min(100, Number(b.possessao) || 0)); const m = String(b.notes || '').match(/possess[ãa]o[^0-9]{0,12}(\d{1,3})\s*%/i); return m ? Math.min(100, Number(m[1])) : 0; };
+    const bkCalc = (b) => {
+        const pct = bkPoss(b), cl = Object.keys(BK_CLASSES).find(c => NORM(c) === NORM(b.classe || ''));
+        const attr = 5 + [15, 30, 50, 55, 85].filter(x => pct >= x).length;
+        const limite = pct >= 100 ? 9 : pct >= 95 ? 7 : pct >= 50 ? 5 : pct >= 30 ? 4 : 3;
+        const treinadas = (pct >= 20 ? 2 : 0) + (pct >= 25 ? 2 : 0) - (pct >= 55 ? 1 : 0);
+        let rec = null;
+        if (cl && pct >= 15) { const r = BK_CLASSES[cl]; rec = { pv: r[0] + (pct >= 55 ? 25 : 0), san: Math.max(0, r[1] + (pct >= 55 ? 25 : 0) - (pct >= 65 ? 35 : 0)), det: r[2], arm: r[3] + (pct >= 95 ? 30 : 0) }; }
+        return { pct, cl, attr, limite, treinadas, rec };
+    };
+    // Migra texto antigo das Anotações para os campos certos, sem perder nada:
+    // só grava quando o mestre edita um campo (aí salva os campos e o resto nas Anotações).
+    const bkSplit = (b) => {
+        if (b.aparencia != null || b.manifesta != null || b.habilidades != null) return { aparencia: b.aparencia || '', manifesta: b.manifesta || '', habilidades: b.habilidades || '', notes: b.notes || '' };
+        const out = { aparencia: '', manifesta: '', habilidades: '', notes: '' }; let cur = 'notes';
+        String(b.notes || '').split('\n').forEach(ln => {
+            const t = NORM(ln.trim()).replace(/[^a-z ]/g, '').trim();
+            if (/^aparencia/.test(t)) { cur = 'aparencia'; return; }
+            if (/manifesta/.test(t) && t.length < 40) { cur = 'manifesta'; return; }
+            if (/^habilidades/.test(t)) { cur = 'habilidades'; return; }
+            if (/^(rituais|combate|fraquezas|nota do mestre|classe|origem|subclasse|calculo)/.test(t)) cur = 'notes';
+            out[cur] += (out[cur] ? '\n' : '') + ln;
+        });
+        Object.keys(out).forEach(k => out[k] = out[k].trim());
+        return out;
+    };
     const bkSheet = (b, pr, pi) => {
         const attrs = { ...NPC_ATTRS, ...(b.attributes || {}) }, sk = b.skills || {}, st = { '--sc': ORIGEM_COR[ogOf(b)] || '#d8d3c6' };
+        const fld = bkSplit(b), calc = bkCalc(b), somaAttr = ATTR_KEYS.reduce((a, k) => a + (Number(attrs[k]) || 0), 0);
+        const setFld = (k, v) => updBeast(b.id, { aparencia: fld.aparencia, manifesta: fld.manifesta, habilidades: fld.habilidades, notes: fld.notes, [k]: v });
+        const secTxt = (k, titulo, ph) => (!pr || fld[k]) && h('div', { className: 'cv-card bk-sec' }, h('div', { className: 'cv-tab' }, titulo),
+            pr ? h('div', { className: 'bk-ntx' }, fld[k]) : h('textarea', { rows: 3, className: 'bk-ta', value: fld[k], placeholder: ph, onChange: (e) => setFld(k, e.target.value) }));
+        const possBox = h('div', { className: 'cv-card bk-sec' }, h('div', { className: 'cv-tab' }, 'Possessão ' + calc.pct + '% — cálculo automático'),
+            h('div', { className: 'bk-poss' },
+                h('div', { className: 'tot' },
+                    h('span', null, 'Atributos: ' + somaAttr + ' de ' + calc.attr + ' pontos'),
+                    h('span', null, 'Limite por atributo: ' + calc.limite),
+                    h('span', null, 'Treinadas dos marcos: ' + (calc.treinadas >= 0 ? '+' : '') + calc.treinadas),
+                    calc.rec ? h('span', null, calc.cl + ': PV ' + calc.rec.pv + ' · SAN ' + calc.rec.san + ' · PD ' + calc.rec.det + ' · Armadura ' + calc.rec.arm)
+                             : h('span', null, calc.pct >= 15 ? 'Sem classe do livro — recursos manuais' : 'Classe só aos 15%')),
+                h('ul', null, BK_MARCOS.map(([pc, tx]) => h('li', { key: pc, className: calc.pct >= pc ? 'on' : '' }, h('b', null, pc + '% '), tx))),
+                h('div', { className: 'aviso' }, 'O cálculo é referência: não apaga os valores que você definiu na ficha (PV ' + bsNum(b.pv) + ' · SAN ' + bsNum(b.san) + ' · PD ' + bsNum(b.det) + ').'),
+                !pr && calc.rec && h('button', { type: 'button', className: 'bk-add', onClick: () => updBeast(b.id, { pv: calc.rec.pv, san: calc.rec.san, det: calc.rec.det }) }, 'Aplicar PV/SAN/PD calculados da classe')));
         const bar = (f, lb, Ic, col) => {
             const v = Number(b[f]) || 0, set = (n) => updBeast(b.id, { [f]: Math.max(0, Math.floor(n) || 0) });
             return h('div', { key: f, className: 'cv-res', title: lb, style: { '--sc': col } },
@@ -5001,27 +5054,34 @@ function App() {
             : h('label', { className: 'bk-ph', title: 'Clique para escolher a imagem' },
                 b.avatar ? h('img', { src: b.avatar, alt: b.name || '' }) : h('div', { className: 'bk-ph0' }, h(Skull, { size: 54 }), 'Escolher imagem'),
                 h('input', { type: 'file', accept: 'image/*', className: 'hidden', onChange: async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; try { updBeast(b.id, { avatar: await fileToPortrait(f) }); } catch (err) { flash('Não foi possível ler essa imagem.'); } } }));
-        return h('section', { key: 's', className: 'bk-page bk-sheet cv-sheet', style: st },
-            h('div', { className: 'bk-rit' }, h('h3', null, 'Rituais'),
+        const ritBox = h('div', { className: 'bk-rit' }, h('h3', null, 'Rituais'),
                 (b.rituais || []).map((r, n) => { const muda = (c, v) => updBeast(b.id, { rituais: b.rituais.map((x, j) => j === n ? { ...x, [c]: v } : x) });
                     return pr ? h('p', { key: n }, h('b', null, r.n || 'Ritual'), r.c ? ' (' + r.c + ')' : '', ' ', r.d || '') : h('div', { key: n, className: 'bk-r' },
                         h('input', { value: r.n || '', placeholder: 'Nome do ritual', onChange: e => muda('n', e.target.value) }), h('input', { value: r.c || '', placeholder: 'Custo', onChange: e => muda('c', e.target.value) }),
                         h('textarea', { rows: 2, value: r.d || '', placeholder: 'O que faz', onChange: e => muda('d', e.target.value) }), h('button', { type: 'button', onClick: () => updBeast(b.id, { rituais: b.rituais.filter((x, j) => j !== n) }) }, 'Remover')); }),
-                !pr && h('button', { type: 'button', className: 'bk-add', onClick: () => updBeast(b.id, { rituais: [...(b.rituais || []), {}] }) }, 'Adicionar ritual')),
+                !pr && h('button', { type: 'button', className: 'bk-add', onClick: () => updBeast(b.id, { rituais: [...(b.rituais || []), {}] }) }, 'Adicionar ritual'));
+        return h('section', { key: 's', className: 'bk-page bk-sheet cv-sheet', style: st },
             h('div', { className: 'bk-phw' }, photo, !pr && b.avatar && h('button', { type: 'button', onClick: () => updBeast(b.id, { avatar: '' }), className: 'bk-rm' }, 'Remover imagem')),
             h('div', { className: 'bk-top' },
                 h('div', { className: 'bk-l1' },
                     h('label', { className: 'cv-f' }, h('span', null, 'Nome'), pr ? h('div', { className: 'bk-val' }, b.name || 'Sem nome') : h('input', { type: 'text', className: 'bk-name', value: b.name || '', placeholder: 'Nome da criatura', onChange: (e) => updBeast(b.id, { name: e.target.value }) })),
                     h('label', { className: 'cv-f' }, h('span', null, 'Origem'), pr ? h('div', { className: 'bk-val' }, ogOf(b)) : h(PickSelect, { title: 'Origem', value: ogOf(b), onChange: (e) => updBeast(b.id, { origem: e.target.value }) }, ORIGENS.map(o => h('option', { key: o, value: o }, o))))),
-                h('label', { className: 'cv-f' }, h('span', null, 'Classe'), pr ? h('div', { className: 'bk-val' }, b.classe || '—') : h('input', { type: 'text', list: 'bs-classes', value: b.classe || '', placeholder: 'Classe (opcional)', onChange: (e) => updBeast(b.id, { classe: e.target.value }) })),
+                h('div', { className: 'bk-l2' },
+                    h('label', { className: 'cv-f' }, h('span', null, 'Classe'), pr ? h('div', { className: 'bk-val' }, b.classe || '—') : h('input', { type: 'text', list: 'bs-classes', value: b.classe || '', placeholder: 'Classe (opcional)', onChange: (e) => updBeast(b.id, { classe: e.target.value }) })),
+                    h('label', { className: 'cv-f' }, h('span', null, 'Possessão (%)'), pr ? h('div', { className: 'bk-val' }, calc.pct + '%') : h('input', { type: 'number', min: 0, max: 100, value: b.possessao === '' || b.possessao == null ? (calc.pct || '') : b.possessao, placeholder: '0', onChange: (e) => updBeast(b.id, { possessao: e.target.value === '' ? '' : Math.max(0, Math.min(100, Number(e.target.value) || 0)) }) }))),
                 h('div', { className: 'cv-attrs' }, ATTR_KEYS.map(attrBox))),
             h('div', { className: 'bk-bars' }, bar('pv', 'PV', Heart, '#b3322b'), bar('san', 'SAN', Brain, '#2f84c9'), bar('det', 'PD', Shield, '#d8d3c6')),
             h('div', { className: 'cv-card cv-skills bk-sk' }, h('div', { className: 'cv-tab' }, 'Perícias'),
                 h('div', { className: 'cv-legend' }, [0, 1, 2, 3].map(i => h('span', { key: i }, h(SkillIcon, { lv: i, size: 12 }), SK_LV_NAME[i] + ' +' + SK_LV[i]))),
                 h('div', { className: 'cv-skcols' }, skCols)),
-            (!pr || b.notes) && h('div', { className: 'cv-card bk-nt' }, h('div', { className: 'cv-tab' }, 'Anotações'),
-                pr ? h('div', { className: 'bk-ntx' }, b.notes)
-                   : h('textarea', { rows: 4, className: 'bk-ta', value: b.notes || '', placeholder: 'Ataques, comportamento, habilidades, fraquezas, pistas...', onChange: (e) => updBeast(b.id, { notes: e.target.value }) })),
+            possBox,
+            secTxt('aparencia', 'Aparência', 'Como ela é fisicamente...'),
+            secTxt('manifesta', 'Como se manifesta', 'Sinais antes dela aparecer, como ela age...'),
+            secTxt('habilidades', 'Habilidades', 'Habilidades com custo em PD...'),
+            ritBox,
+            (!pr || fld.notes) && h('div', { className: 'cv-card bk-nt' }, h('div', { className: 'cv-tab' }, 'Anotações do mestre'),
+                pr ? h('div', { className: 'bk-ntx' }, fld.notes)
+                   : h('textarea', { rows: 4, className: 'bk-ta', value: fld.notes, placeholder: 'Combate, fraquezas, pistas, nota do mestre...', onChange: (e) => setFld('notes', e.target.value) })),
             h('span', { className: 'bk-pn' }, bkPg(pr ? pi : bkIdx)));
     };
     const bkBtn = (t, fn, dis) => h('button', { key: t, type: 'button', onClick: fn, disabled: dis, className: BS_BTN + ' disabled:opacity-30' }, t);
